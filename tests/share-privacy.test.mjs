@@ -22,6 +22,15 @@ test('strict archive allowlist accepts candidate license and spec, rejects hidde
  await writeFile(join(root,'.env'),'synthetic only');assert.notEqual(run(['--source']).status,0);await rm(join(root,'.env'));
  await symlink('README.md',join(root,'docs','extra.md'));assert.notEqual(run(['--source']).status,0);
 }));
+test('TRIGGERS guide is allowed by exact path only and is still scanned for private content',async()=>fixture(async(root,run)=>{
+ const guide=join(root,'docs','TRIGGERS.md');
+ await writeFile(guide,'# Trigger guide\n');assert.equal(run(['--source']).status,0);
+ const adjacent=join(root,'docs','TRIGGERS.local.md');await writeFile(adjacent,'synthetic notes');
+ assert.notEqual(run(['--source']).status,0);await rm(adjacent);
+ const marker=['synthetic','trigger','private'].join('-');await writeFile(guide,marker);
+ const result=run(['--source'],{DOTS_PRIVATE_MARKERS:marker});
+ assert.notEqual(result.status,0);assert.ok(!(result.stdout+result.stderr).includes(marker));
+}));
 test('known marker in a real file is rejected without echoing its value',async()=>fixture(async(root,run)=>{
  const marker=['synthetic','confidential','owner'].join('-');await writeFile(join(root,'docs','API.md'),marker);
  const r=run(['--source'],{DOTS_PRIVATE_MARKERS:marker});assert.notEqual(r.status,0);assert.ok(!(r.stdout+r.stderr).includes(marker));

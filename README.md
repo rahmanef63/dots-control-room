@@ -1,23 +1,40 @@
 # Dots Control Room
 
-See what one coordinator and up to six agents have actually reported: what is done, what is still open, what is blocked, and what happens next. **Table** and **Kanban** show the same checkpoint. Select a row or card for details; on a phone the detail view opens as a drawer. After 120 seconds without a new checkpoint, an agent's **current** state becomes unknown. Its earlier report stays in History.
+A private progress board for work you give a ChatGPT Dot and its subagents. If you ask a Dot to review a change, one agent might finish the tests while another is waiting for a screenshot. The board puts their reports side by side so you can see **what passed, what is blocked, and where you can help**, without piecing it together from chat.
 
-This is a software template, not a hosted account, agent runner, or shared feed. It contains synthetic examples, not anyone's working dashboard. Adding a task does not start an agent. The dashboard does not automatically read chats, inspect sessions, install integrations, or contact connected apps.
+**The stable template (v18) reports work; it does not run it.** It shows checkpoints from a coordinator and up to six agents. A fresh install has no connection to your Dot, chats or apps. The local demo has example data; an empty hosted board means nothing has been reported yet.
 
-## Quick start: local demo
+## What you can do today
 
-Use **Node.js 24 or later**. Extract or clone the template, open the directory containing `package.json`, then run:
+- **Find the agent that needs you.** Table and Kanban show the same checkpoint. Open a row or card to see its reported steps, results and next step; on a phone the details open in a drawer. If nobody sends a new checkpoint for 120 seconds, current status changes to **Unknown**, not **Done** or **Idle**. The last report stays in History.
+- **Separate the to-do list from the evidence.** Create, edit, archive or restore a manual task without changing what an agent reported. When a separately authorized reporter posts a result, that result can be traced to its run and slot. A tool marked *available* is not a tool the agent says it *used*.
+- **Keep the handoff small and private.** An owner can keep checkpoints in their own private Site with D1. A reporter can be given append-only access for one run and slot; it cannot read the board. You do not need to send chat transcripts or account credentials.
+
+## Quick start: see it locally
+
+Use **Node.js 24+ with npm**. Clone the source or select **Code → Download ZIP** and extract it. In the folder containing `package.json`, run:
 
 ```sh
-node --version
-npm test
-npm run privacy
 npm run dev
 ```
 
-No third-party dependencies, API key, cloud account, or `npm install` are required for this local path. Open the loopback address printed in the terminal. The demo runs with a synthetic owner and an in-memory database; restarting it discards its example data. Keep it bound to loopback. Stop it with Ctrl+C. To make a local build without a Site ID, run `npm run build`.
+Open the **127.0.0.1** address printed in the terminal. No `npm install`, API key, cloud account or running Dot is needed. Keep the demo on loopback: the server supplies a synthetic owner, and stopping it clears the in-memory database.
 
-To check the two views yourself, open an example agent from Table, note its state, and open the same card in Kanban. Switch to Bahasa Indonesia if preferred. History → Debug log shows event types and error codes without request bodies. Times follow your browser's time zone. Local or synthetic tests do not establish that another account can provision a hosted instance.
+1. Open **Example task 3** in Table, then find the same blocked task in Kanban. These are two views of one report, not two runs.
+2. Leave the demo open without sending another checkpoint. After two minutes the current state becomes **Unknown**; open History to see what the agent last reported.
+3. To post a synthetic checkpoint yourself, try the [local API walkthrough](docs/examples.md). You can see the board update without launching a real agent.
+
+Stop the server with Ctrl+C. To verify the checkout, run `npm test` and `npm run privacy`. For a local build only, run `npm run build`. The demo includes English and Bahasa Indonesia; timestamps use your browser's time zone. [Full setup and troubleshooting](docs/SETUP.md).
+
+## How a Dot gets work: stable vs. pilot
+
+| Path | What it means |
+| --- | --- |
+| **Stable v18: agent → board** | Give the Dot its task separately. Once an authorized reporter sends a checkpoint or a run/slot report, the board can show it. Adding a card does not send a prompt, start a Dot or activate an MCP integration. |
+| **Command inbox pilot (v21): board → Dot → board** | In a separately configured installation, an owner submits a prompt. A native Dot runner checks the queue, claims the command and writes back the result. **Queued** is not evidence it ran. The stable local quick start does not install that runner or schedule. |
+| **Agent-to-agent (A2A), email, webhooks** | These can notify an independently configured runner to check for work. A scheduled check does not require an incoming event, but adds delay between checks; an email wake requires a supported mailbox trigger. A relay or webhook notification is not an owner instruction. The stable template ships no email listener, A2A agent or public webhook for executing commands. |
+
+See [trigger options and their limits](docs/TRIGGERS.md) before choosing between polling and an event. Keep the authorized command in the private inbox, not in the notification.
 
 ## Optional: host your own private dashboard
 

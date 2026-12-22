@@ -14,7 +14,7 @@ const allowed=p=>{
  const [d,f,...rest]=p.split('/');
  if(rest.length||!dirs.has(d)||!f||f.startsWith('.')||!(/^[A-Za-z0-9_.-]+$/.test(f)))return false;
  if(d==='.openai')return f==='hosting.example.json';
- if(d==='docs')return ['API.md','DATA.md','SECURITY.md','SETUP.md','PUBLIC_RELEASE.md','REPRODUCIBILITY.md','examples.md'].includes(f)||/^openapi\.(?:ya?ml|json)$/i.test(f);
+ if(d==='docs')return ['API.md','DATA.md','SECURITY.md','SETUP.md','PUBLIC_RELEASE.md','REPRODUCIBILITY.md','TRIGGERS.md','examples.md'].includes(f)||/^openapi\.(?:ya?ml|json)$/i.test(f);
  if(d==='drizzle')return /\.sql$/i.test(f);
  if(d==='ui')return /\.(?:html|css|mjs|js)$/i.test(f);
  return /\.m?js$/i.test(f);
