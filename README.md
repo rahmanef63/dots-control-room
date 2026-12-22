@@ -1,47 +1,39 @@
 # Dots Control Room
 
-**Table** and **Kanban** show the same checkpoint for one coordinator and six agent slots. Open a row or card to inspect steps, evidence, blockers and the next action. After 120 seconds without a fresh checkpoint, current status becomes unknown. Earlier observations remain in History.
+See what one coordinator and up to six agents have actually reported: what is done, what is still open, what is blocked, and what happens next. **Table** and **Kanban** show the same checkpoint. Select a row or card for details; on a phone the detail view opens as a drawer. After 120 seconds without a new checkpoint, an agent's **current** state becomes unknown. Its earlier report stays in History.
 
-The dashboard starts in English. You can switch to Bahasa Indonesia and change the theme. Times follow your browser’s time zone. In **History → Debug log**, filter status changes, direct reports and error codes by agent or event type. Keep diagnostic references private.
+This is a software template, not a hosted account, agent runner, or shared feed. It contains synthetic examples, not anyone's working dashboard. Adding a task does not start an agent. The dashboard does not automatically read chats, inspect sessions, install integrations, or contact connected apps.
 
-Adding a work item or recording an assignment does not launch an agent. The dashboard has no automatic access to chats, sessions or connected apps.
+## Quick start: local demo
 
-## Try it locally
-
-With Node.js 24 or later, run these commands from the unconfigured template.
+Use **Node.js 24 or later**. Extract or clone the template, open the directory containing `package.json`, then run:
 
 ```sh
+node --version
 npm test
 npm run privacy
 npm run dev
 ```
 
-Open the loopback URL printed by the dev server. It uses a synthetic identity and temporary data. The contract tests use in-memory SQLite through a D1 adapter. Run `npm run build` for a local build without a Site ID.
+No third-party dependencies, API key, cloud account, or `npm install` are required for this local path. Open the loopback address printed in the terminal. The demo runs with a synthetic owner and an in-memory database; restarting it discards its example data. Keep it bound to loopback. Stop it with Ctrl+C. To make a local build without a Site ID, run `npm run build`.
 
-If your account lacks private Sites, D1 or secure runtime configuration, use the local preview. Keep the dev server on loopback. Leave hosted setup pending until those capabilities are available.
+To check the two views yourself, open an example agent from Table, note its state, and open the same card in Kanban. Switch to Bahasa Indonesia if preferred. History → Debug log shows event types and error codes without request bodies. Times follow your browser's time zone. Local or synthetic tests do not establish that another account can provision a hosted instance.
 
-## Create your own private Site
+## Optional: host your own private dashboard
 
-Use the [copy-paste setup prompt](docs/SETUP.md) or follow these steps.
+Use the [copy-paste setup prompt](docs/SETUP.md) or follow this outline. Source distribution and runtime access are separate: **even if the source is shared, deploy the actual dashboard as owner-only**.
 
-1. Create a **new owner-only ChatGPT Site** and open its separate source checkout. Copy the template source, excluding Git history, build output, local data and existing instance configuration. Use a fresh D1 database. Keep the template repository private.
-2. In the new checkout only, copy `.openai/hosting.example.json` to `.openai/hosting.json`. Replace the placeholder below with the project ID returned by Sites. Ensure the Site source workflow includes the manifest despite the template’s ignore rule.
+1. In your own account, create a **new private ChatGPT Site** with a separate checkout, a fresh D1 database, and secure runtime configuration. If those capabilities are unavailable, use the local demo; do not substitute a public origin. Do not copy another installation's database, Git history, credentials, screenshots, logs, or built files.
+2. In that new private checkout, copy `.openai/hosting.example.json` to `.openai/hosting.json`. Set `project_id` to the ID of **your new Site**, keeping the D1 binding named `DB`. The real manifest is intentionally ignored by Git; include it only in your private deployment workflow. Use the Worker ES module with `env.DB`; omit static hosting and R2.
+3. Run `npm test` and `npm run build:hosted`. Verify that `dist/server/index.js`, `dist/.openai/hosting.json`, and `dist/drizzle/*.sql` exist before deploying privately. See [migrations and rollback](docs/DATA.md) before retrying a failed deployment.
+4. While signed in as the owner, read `/api/whoami` **on your own private Site** and set its `site_user_id` as `OWNER_SITE_USER_ID` in secure runtime configuration. Do not put the value in source, chat, or logs. Until configured, dashboard data is unavailable (`503`). Leave `ENABLE_SCOPED_REPORTS` off for an owner-only install.
+5. Verify that the owner sees `null` from an initially empty `GET /api/status`, while unauthenticated or non-owner access is denied. Do not grant someone access just to test rejection. With authorization to persist synthetic records, test a checkpoint in both views, live updates, history, task edits, archive/restore, and a scoped report. Record which hosted checks passed separately from local results.
 
-   ```json
-   {"project_id":"<NEW_PRIVATE_SITE_ID>","d1":"DB"}
-   ```
+## Connect an authorized reporter
 
-3. Use the Worker ES module with D1 bound to `env.DB`. Omit static hosting and R2. Run `npm test` and `npm run build:hosted`. Check for `dist/server/index.js`, `dist/.openai/hosting.json` and `dist/drizzle/*.sql`. Deploy privately through Sites. Review [migration and rollback notes](docs/DATA.md) before retrying a failed deployment.
-4. While signed in as the owner, open `/api/whoami` on the private Site. Set its `site_user_id` as `OWNER_SITE_USER_ID` through secure runtime configuration. Keep the value out of source, chat and logs. Until configured, the Worker returns 503 for dashboard data.
-5. Verify owner access and an empty `GET /api/status` response of `null`. Check that unauthenticated and non-owner access is denied without granting anyone access. With permission to persist synthetic records, check both views, stream updates, History, work edits, archive and restore, and a scoped report. Local tests alone cannot establish hosted readiness.
+Start with the [HTTP reporting contract](docs/API.md) and its [machine-readable OpenAPI definition](docs/openapi.yaml). Only the private Sites ingress can establish owner identity. Request markers do not authenticate a caller. If a separately authorized agent needs to append a report, first configure private service access, then give it a short-lived ticket limited to one run and slot. Never log the run-creation response or place tickets in URLs.
 
-## Connect a reporter
-
-Follow the [HTTP contract](docs/API.md) and [trust boundaries](docs/SECURITY.md). Only the private Sites ingress can establish owner identity. Request markers cannot authenticate a caller. Keep `ENABLE_SCOPED_REPORTS` off by default. Delegated reporting requires separate authorization, private service access and a short-lived ticket for one run and slot. Never log a run creation response or include tickets in URLs.
-
-For each separately authorized agent, choose the highest reasoning effort offered for its account and model, preferring **Max** where available. **GPT-6.2 Astra with Max** is an example only if the host explicitly offers both together. Record `model` and `reasoning_effort` in a checkpoint report only when the runtime confirms them. Omit unconfirmed fields, even if the request named a model or effort.
-
-Report MCP tools explicitly in `report.steps`. This synthetic example records that both tools were available and only GitHub was used.
+Report facts the runner observed. For instance, when a tool was available and actually used, the steps are separate:
 
 ```json
 [
@@ -50,17 +42,28 @@ Report MCP tools explicitly in `report.steps`. This synthetic example records th
 ]
 ```
 
-The equivalent Indonesian labels are `MCP tersedia` and `MCP digunakan`. Use a comma-separated list of recognized names only, up to eight names and 100 characters per result. Omit a step when the evidence is missing. Unreported usage remains unknown. Send brief outcomes only and exclude credentials, private reasoning, transcripts and raw logs.
+The Indonesian labels are `MCP tersedia` and `MCP digunakan`. Use recognized names only, comma-separated, up to eight names and 100 characters per result. Omit unknowns rather than reporting no usage. Send brief outcomes, not transcripts, credentials, private reasoning, or raw logs.
 
-### Effort preference for your own runner
-
-The optional helper in `scripts/run-preference.mjs` accepts a list of effort choices supported by your selected model and account, ordered from lowest to highest. It prefers the exact Max option when available, falls back to the highest remaining option and returns an empty object when no selector exists. Call it from your own authorized runner. The helper does not start tasks, install integrations or change account settings.
+For an agent run you separately authorize, choose only a model and effort actually offered by your host. Where you want the highest supported effort, the optional `scripts/run-preference.mjs` helper prefers Max if offered; otherwise it selects the highest available option from the supplied low-to-high list. With no effort selector it returns an empty object. It does not launch a run or change account settings.
 
 ```js
 import { runPreference } from './scripts/run-preference.mjs';
 const requestOptions = runPreference(['low', 'medium', 'high', 'max']);
 ```
 
-Keep request options separate from report metadata. Only the runner can confirm which model and effort were used.
+A requested configuration is not evidence of what ran. Include `model` and `reasoning_effort` in a checkpoint only when confirmed by the runtime; omit unconfirmed fields.
 
-The template is private and distributed without an open-source license. Keep the owner's repository visibility and collaborators unchanged. Each installation needs independent access to the source and its own account capabilities.
+## Reference
+
+- [Setup prompt](docs/SETUP.md): provision a new installation, not a copy of someone else's Site.
+- [Reproducibility](docs/REPRODUCIBILITY.md): repeat offline checks and distinguish them from hosted verification.
+- [HTTP API](docs/API.md) · [OpenAPI](docs/openapi.yaml): checkpoint, history, task, and report contracts.
+- [Data & migrations](docs/DATA.md): schema, persistence, and rollback boundaries.
+- [Security & sharing](docs/SECURITY.md): identity, tickets, release checks, and what never belongs in the source.
+- [Public release checklist](docs/PUBLIC_RELEASE.md): review the exact source archive and Git history before distribution.
+
+## License and affiliation
+
+The template source is licensed under the [MIT License](LICENSE). Sharing the source does not share any running Site, database, account, or credentials. `private: true` in `package.json` prevents publication to npm; it is not a repository visibility or dashboard access setting.
+
+Dots Control Room is independently developed. It is not affiliated with, sponsored by, or endorsed by OpenAI. ChatGPT and OpenAI are trademarks of OpenAI; their names are used only to identify the optional hosting platform. The source license does not grant rights to third-party trademarks, any hosted service, or private data.

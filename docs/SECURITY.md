@@ -1,16 +1,36 @@
-# Keamanan dan batas publikasi
+# Security: public source, private data
 
-**Owner-only.** Deploy sebagai **private ChatGPT Site**. Identitas dipasok ingress Sites lewat `oai-authenticated-user-id`; Worker membandingkan ID dengan konfigurasi instance `OWNER_SITE_USER_ID`. Email bukan kunci, tidak ada auto-claim oleh pengunjung pertama. Ingress lain yang tidak menyaring header client **tidak didukung**: jangan mengaktifkan origin alternatif/public subdomain yang memungkinkan caller mengirim header identitas langsung. OAuth platform, akun, dan visibilitas Site tidak ikut disalin ke template GitHub.
+You can share the **template source**. That does not grant anyone access to the owner's dashboard, database, reporters, or account. The supported deployment is **one private ChatGPT Site, one configured owner, one separate D1 database**. The synthetic loopback demo is not a live dashboard or an authentication test.
 
-Konfigurasi bernama saja:
-- `OWNER_SITE_USER_ID` (wajib pada instance, nilai tidak ada dalam repo).
-- `ENABLE_SCOPED_REPORTS` (opsional, mati secara default, mengizinkan hanya penambahan bukti bertiket per slot dari private service caller).
-- `DB` (binding D1 dari Sites). Raw credentials tidak boleh berada dalam manifest, browser, konten isu/PR, URL, screenshot atau file konfigurasi Git.
+## Before deploying a private instance
 
-Tanpa identitas autentik: 401. Bukan owner: 403. Belum ada owner terkait: 503 untuk data, kecuali `GET /api/whoami` mengembalikan hanya identitas caller yang sudah login untuk bootstrap. Laporan langsung dengan tiket dibatasi dan tidak dapat dipakai untuk membaca. Tanpa DB, endpoint data mengembalikan 503, bukan data contoh. Feed kosong/terlambat tidak dianggap “berhasil”. Semua respons dashboard memakai private/no-store; browser tidak menyimpan snapshot atau tiket. Kebijakan sumber halaman membatasi script ke nonce dan koneksi ke origin sendiri. Beberapa preferensi UI (view/theme/motion) saja boleh di local storage.
+- Use private Sites ingress that authenticates the caller, **removes any caller-supplied identity header**, then supplies the verified `oai-authenticated-user-id`. The Worker compares that value to `OWNER_SITE_USER_ID`; it does not authenticate an identity header on its own. Do not expose a direct Worker URL, alternate route or public alias that avoids the trusted ingress. Do not migrate an existing owner's database to a new owner by just changing the ID.
+- Configure the owner out of band, in the new instance's private settings. There is no first-visitor claim or email fallback. Before configuration, data routes fail closed (503). The exception is authenticated `GET /api/whoami`, which returns only the caller's own Site identity to support setup. Once configured, missing identity returns 401 and another signed-in visitor gets 403. Do not paste the identity into a public issue, setup prompt, or committed manifest.
+- Keep `ENABLE_SCOPED_REPORTS` unset or off. Keep the fresh D1 binding named `DB`; without it, data routes return 503, not demo rows. Do not connect an existing production database as a test. The schema-only migrations are for a fresh instance; see [Data and migrations](DATA.md). A Worker rollback does not undo D1 schema changes.
+- Verify the effective hosting policy for framing. The template's page sets a nonce-based Content Security Policy and limits network connections to its own origin; it does **not** set `frame-ancestors`. If embedding is needed, permit only the required trusted parent origins at the hosting boundary; if none is needed, deny framing. Do not loosen private ingress to make an embed work.
 
-**Sebelum membagikan:**
-1. Gunakan repo/checkout baru, **bukan fork dengan Git history** atau clone mirror Site privat. Allowlist hanya `ui`, `worker`, `scripts`, `tests`, `docs`, `drizzle`, `.openai/hosting.example.json`, `.gitignore`, `README.md`, `package.json`.
-2. Tinjau staged tree, branch/tag/commit/raw history: tak ada fixture produksi, account/site ID, domain privat, catatan kontak, file dari Library, tiket, screenshot, transkrip, secret, log, database atau cache build. Jalankan `npm run privacy` pada checkout distribusi yang belum dikonfigurasi dengan Site ID. Jika perlu, sediakan daftar kata privat tambahan dengan variabel lokal `DOTS_PRIVATE_MARKERS` (satu per baris); nilainya tidak ditulis ke repo atau log. Scanner heuristik, bukan jaminan.
-3. Pastikan contoh berasal dari generator sintetis dan ID dummy bukan identitas orang. Jalankan semua tes. Verifikasi casing status terakhir vs aktif di tabel, Kanban, detail, mobile/keyboard, serta UI saat akses ditolak.
-4. Dapatkan keputusan eksplisit pemilik mengenai audience, lisensi, dan distribusi. Template GitHub tetap privat sampai diputuskan. Memberi akses repo bukan memberi akses Site atau data instance. Tidak ada deployment otomatis.
+## Browser writes and reporter tickets
+
+The same owner gate covers the dashboard, status, live stream, history, schema and task CRUD. Responses use `private, no-store`. Browser writes require the documented operation-specific header, and cross-origin Origin or Fetch Metadata is rejected. Clients that do not send those browser headers still need the normal authorization. A custom mutation header is a CSRF control, **not** a password. Keep the app same-origin; do not add permissive credentialed CORS. Updates and archives require the current ETag via `If-Match`.
+
+If a trusted service genuinely needs to report directly, first verify its private ingress access. Only then opt in to scoped reporting on that instance. The owner creates a run and receives one ticket per assigned slot in the creation response. Give each reporter **only its own** ticket through a private channel. Use its documented request header over HTTPS, never a URL. Never place tickets in dashboard fields, browser storage, source code, screenshots, analytics, logs, chat prompts, public issues, or example configurations.
+
+A reporter can append to its assigned run and slot for 30 minutes, with at most 12 numbered reports. The server stores a ticket digest; normal reads do not return tickets. A ticket cannot read the dashboard, list other agents, edit tasks or act as the owner. The exception does not grant a different signed-in user access. Leave delegation off if the trusted private service path cannot be verified. A report is evidence supplied by its author, not independent verification or authorization to run more actions.
+
+## What is stored, and what “delete” means
+
+| Action or data | What actually happens |
+| --- | --- |
+| Report, checkpoint, task or note | Known fields are selected and lengths are bounded. Text in an **allowed** title, task, note, summary, next step, step label or result is still stored and may appear in owner-only API responses or the dashboard. This is **not automatic redaction**. Send a short, publishable summary, not the raw prompt, transcript, tool arguments/output, reasoning, personal details or credentials. |
+| History / Debug | The debug view summarizes events; hiding a value in that view does not erase it from stored fields. Do not retain request bodies or sensitive headers in an external logger. |
+| Archive or `DELETE /api/work/:id` | Soft archive only: the owner can still access and restore the item. It is **not** a permanent delete; archived rows still count towards the work-item limit. |
+| A ticket expires | New reports using that ticket are rejected. Expiry does **not** erase previous reports, assignments, snapshots or backups. The template provides no automatic retention window or purge workflow. |
+
+Choose a retention period and an owner-approved deletion process before collecting sensitive or long-lived data. This template does not implement permanent erasure. If a real credential is accidentally submitted, rotate it in the issuing service; separately arrange an authorized cleanup of affected records, logs and backups. Do not paste it into a bug report to ask for help.
+
+## Publication and hosted verification checklist
+
+1. Create a **new** distribution tree and repository, without the private Site's Git history or deployment configuration. Review the exact staged tree and archive, including all tracked files, tags and branches.
+2. Include only the intended source directories `ui/`, `worker/`, `scripts/`, `tests/`, `docs/` (including the reviewed OpenAPI specification), `drizzle/`, `.openai/hosting.example.json`, and the public root files `.gitignore`, `README.md`, `package.json` and `LICENSE`. Confirm the owner has chosen the license and the intended audience before publishing. A license file for the code does not license private instance data.
+3. Exclude real instance IDs/URLs, secrets, private history, user data, database exports, logs, screenshots, generated builds and dependency caches. Check the OpenAPI spec, setup prompts and fixtures as carefully as the implementation. Run `npm test` and `npm run privacy` on the clean distribution, not on a private data export. Optional additional local markers use `DOTS_PRIVATE_MARKERS`, one per line; never commit the list. The scanner is a heuristic, not proof no private data is present.
+4. Before calling an instance secure or live, verify on the **exact private deployment**: owner access; denial for anonymous and alternate users; no reachable unsupported origin; effective framing restrictions; and no residual data in the UI after access is lost. Use only synthetic input for any separately authorized hosted write. Local SQLite/Worker tests do not verify deployed ingress, headers, D1 provisioning, backups or data retention.

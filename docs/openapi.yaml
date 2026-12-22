@@ -1,0 +1,1285 @@
+openapi: 3.1.0
+info:
+  title: Dots Control Room HTTP API
+  version: 0.1.0
+  description: Private, single-owner site with access enforced before the API. Normal calls require the
+    signed-in owner, supplied by trusted private Sites ingress. This document intentionally does not define
+    a client-settable owner header, cookie name, or fake OAuth flow. Lack of a client credential scheme
+    for owner-only operations does not mean anonymous access. Request markers are not credentials. Non-visitor
+    calls are permitted solely for explicitly enabled, ticketed event append via private service access.
+    Browser mutations are same-origin.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+- url: /
+  description: The current account's configured private Site; local synthetic preview separately runs
+    on loopback.
+tags:
+- name: Access
+- name: Checkpoints
+- name: Manual work
+- name: Direct reports
+paths:
+  /api/whoami:
+    get:
+      operationId: getIdentity
+      tags:
+      - Access
+      summary: Read site-scoped visitor identity / bootstrap owner
+      responses:
+        '200':
+          description: Signed-in caller. Keep site_user_id private.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Who'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+      description: Protected ingress supplies visitor identity. Before OWNER_SITE_USER_ID is set, a signed-in
+        visitor may read only their own identity here. Once configured, another user receives 403. Do
+        not pass identity headers from a client.
+      x-required-platform-access: private authenticated visitor for bootstrap; owner after binding
+  /api/schema:
+    get:
+      operationId: getSchemaSummary
+      tags:
+      - Access
+      summary: Read the server's compact v2 contract summary
+      responses:
+        '200':
+          description: Discovery overview; not this OpenAPI document.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaSummary'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/status:
+    get:
+      operationId: readStatus
+      tags:
+      - Checkpoints
+      summary: Read latest checkpoint
+      responses:
+        '200':
+          description: Empty database returns JSON null.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/Snapshot'
+                - type: 'null'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+    post:
+      operationId: postStatus
+      tags:
+      - Checkpoints
+      summary: Insert a newer coordinator checkpoint
+      parameters:
+      - $ref: '#/components/parameters/UpdateMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Snapshot'
+      responses:
+        '200':
+          description: Saved or deduplicated most recent normalized checkpoint.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusReceipt'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-body-max-bytes: 24576
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/history:
+    get:
+      operationId: readHistory
+      tags:
+      - Checkpoints
+      summary: Page through checkpoints, newest first
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Up to 20 snapshots; pass the exact cursor back while it is not null.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistoryPage'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/live:
+    get:
+      operationId: streamStatus
+      tags:
+      - Checkpoints
+      summary: Stream checkpoint updates
+      responses:
+        '200':
+          description: 'Private SSE: pulse and renew carry {}; snapshot carries the current snapshot or
+            null. The connection normally closes after renew and reconnects using an ordinary GET.'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: 'event: pulse
+
+                data: {}
+
+
+                event: snapshot
+
+                data: null
+
+
+                '
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/work:
+    get:
+      operationId: listWork
+      tags:
+      - Manual work
+      summary: List either active or archived tasks
+      parameters:
+      - $ref: '#/components/parameters/Archived'
+      responses:
+        '200':
+          description: Up to 150 tasks, descending by updated_at; archived=1 selects archived only.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkList'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+    post:
+      operationId: createWork
+      tags:
+      - Manual work
+      summary: Create a manual task
+      parameters:
+      - $ref: '#/components/parameters/WorkMarker'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkCreate'
+      responses:
+        '200':
+          description: Idempotent replay returns the current item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItem'
+          headers:
+            ETag:
+              description: Copy the complete quoted resource version into If-Match.
+              schema:
+                type: string
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItem'
+          headers:
+            ETag:
+              description: Copy the complete quoted resource version into If-Match.
+              schema:
+                type: string
+            Location:
+              description: Relative path of the new work item.
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-body-max-bytes: 4096
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/work/{id}:
+    parameters:
+    - $ref: '#/components/parameters/ResourceID'
+    get:
+      operationId: getWork
+      tags:
+      - Manual work
+      summary: Read a particular task and its ETag
+      responses:
+        '200':
+          description: Task including the current ETag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItem'
+          headers:
+            ETag:
+              description: Copy the complete quoted resource version into If-Match.
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+    patch:
+      operationId: updateWork
+      tags:
+      - Manual work
+      summary: Update or restore a manual task
+      parameters:
+      - $ref: '#/components/parameters/WorkMarker'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkPatch'
+      responses:
+        '200':
+          description: Updated task with new quoted ETag.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItem'
+          headers:
+            ETag:
+              description: Copy the complete quoted resource version into If-Match.
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '412':
+          $ref: '#/components/responses/E412'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '428':
+          $ref: '#/components/responses/E428'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-body-max-bytes: 4096
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+    delete:
+      operationId: archiveWork
+      tags:
+      - Manual work
+      summary: Archive a task without deleting its record
+      parameters:
+      - $ref: '#/components/parameters/WorkMarker'
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Archived or already archived; preserve the response ETag for restore.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkItem'
+          headers:
+            ETag:
+              description: Copy the complete quoted resource version into If-Match.
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '412':
+          $ref: '#/components/responses/E412'
+        '428':
+          $ref: '#/components/responses/E428'
+        '503':
+          $ref: '#/components/responses/E503'
+      description: No body. Use PATCH with archived:false and the current ETag to restore.
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/agent-runs:
+    get:
+      operationId: listRuns
+      tags:
+      - Direct reports
+      summary: List the 20 most recent run headers and slots
+      responses:
+        '200':
+          description: No tickets, digests or event bodies.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunList'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+    post:
+      operationId: createRun
+      tags:
+      - Direct reports
+      summary: Start a 30-minute run with 1–6 assigned slots
+      parameters:
+      - $ref: '#/components/parameters/LogMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunCreate'
+      responses:
+        '201':
+          description: Returns short-lived tickets once. Responses must not be logged.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedRun'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-body-max-bytes: 6000
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/agent-runs/{id}:
+    parameters:
+    - $ref: '#/components/parameters/ResourceID'
+    get:
+      operationId: getRun
+      tags:
+      - Direct reports
+      summary: Read one run and its events
+      responses:
+        '200':
+          description: Newest receipt time first; no ticket or ticket digest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunDetail'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/agent-runs/tasks/{slot}:
+    parameters:
+    - $ref: '#/components/parameters/AssignedSlot'
+    get:
+      operationId: getSlotHistory
+      tags:
+      - Direct reports
+      summary: Read assigned tasks and latest evidence per recent run
+      responses:
+        '200':
+          description: Considers the 20 most recent runs, then filters by slot. event is null if unreported.
+            Highest sequence, not last arrival time, wins within a slot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlotHistory'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress
+  /api/agent-runs/{id}/reports:
+    parameters:
+    - $ref: '#/components/parameters/ResourceID'
+    post:
+      operationId: appendReport
+      tags:
+      - Direct reports
+      summary: Append one slot-scoped event
+      parameters:
+      - $ref: '#/components/parameters/LogMarker'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Append'
+      responses:
+        '200':
+          description: Identical normalized replay of the same slot/sequence.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventReceipt'
+        '201':
+          description: New immutable event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventReceipt'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '410':
+          $ref: '#/components/responses/E410'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      description: Both owner and service callers need a valid run/slot ticket. Service path additionally
+        requires explicit ENABLE_SCOPED_REPORTS=true, a successful private Sites ingress service check,
+        and no other visitor identity. Slot and sequence are verified; other account sessions are denied,
+        not downgraded to service callers.
+      x-body-max-bytes: 6000
+      security:
+      - ReporterTicket: []
+      - SitesPrivateService: []
+        ReporterTicket: []
+      x-required-platform-access: signed-in owner + ReporterTicket OR individually authorized private
+        service + ENABLE_SCOPED_REPORTS=true + same ReporterTicket
+components:
+  securitySchemes:
+    SitesPrivateService:
+      type: apiKey
+      in: header
+      name: OAI-Sites-Authorization
+      description: Site-scoped service access verified and consumed by private Sites ingress, not by this
+        Worker. No visitor identity; enables no owner read/write. Supply only through an approved secret
+        mechanism, only to the exact private origin, without redirects.
+    ReporterTicket:
+      type: apiKey
+      in: header
+      name: X-Control-Room-Agent-Ticket
+      description: Per-run/slot credential required for append, including when the owner appends. Expires
+        with run (30 minutes); grants no GET or task management or checkpoint write. No raw example.
+  parameters:
+    ResourceID:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/ID'
+      description: Work or run version-4 UUID.
+    AssignedSlot:
+      name: slot
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/Slot'
+      description: Slot 1 through 6.
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+      description: Opaque from previous response. Invalid format returns 400; omit for the first page.
+    Archived:
+      name: archived
+      in: query
+      required: false
+      schema:
+        type: string
+        const: '1'
+      description: Use 1 for archived only; omit for active only.
+    UpdateMarker:
+      name: X-Control-Room-Update
+      in: header
+      required: true
+      schema:
+        type: string
+        const: checkpoint
+      description: Required mutation marker, not authentication.
+    WorkMarker:
+      name: X-Control-Room-Work
+      in: header
+      required: true
+      schema:
+        type: string
+        const: '1'
+      description: Required mutation marker, not authentication.
+    LogMarker:
+      name: X-Control-Room-Log
+      in: header
+      required: true
+      schema:
+        type: string
+        const: '1'
+      description: Required for either run creation or report append; not authentication.
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Exact quoted ETag from reading/writing this task; missing 428, mismatch 412.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        $ref: '#/components/schemas/ID'
+      description: Optional v4 UUID; identical create retries are safe. Reusing with different normalized
+        input conflicts.
+  schemas:
+    ID:
+      type: string
+      format: uuid
+      description: Version 4 UUID.
+      pattern: ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-4[0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$
+    DateTime:
+      type: string
+      format: date-time
+    Slot:
+      type: integer
+      minimum: 1
+      maximum: 6
+    Sequence:
+      type: integer
+      minimum: 1
+      maximum: 12
+    State:
+      type: string
+      enum:
+      - running
+      - idle
+      - done
+      - blocked
+      - queued
+      - unknown
+    WorkState:
+      type: string
+      enum:
+      - queued
+      - running
+      - blocked
+      - done
+    DirectState:
+      type: string
+      enum:
+      - running
+      - blocked
+      - done
+    Effort:
+      type: string
+      enum:
+      - low
+      - medium
+      - high
+      - xhigh
+      - max
+      - ultra
+      - persistent
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+      - error
+      additionalProperties: false
+    Who:
+      type: object
+      properties:
+        site_user_id:
+          type: string
+          description: Private, site-scoped identity. Do not log or share.
+        owner_configured:
+          type: boolean
+      required:
+      - site_user_id
+      - owner_configured
+      additionalProperties: false
+    Step:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 100
+          minLength: 1
+        state:
+          $ref: '#/components/schemas/WorkState'
+        at:
+          $ref: '#/components/schemas/DateTime'
+        result:
+          type: string
+          maxLength: 100
+          minLength: 1
+      required:
+      - label
+      - state
+      description: Bounded normalized step. Optional timestamp must be UTC and not later than its report.
+        Unknown input keys are discarded. Never put sensitive text into label/result.
+    Report:
+      type: object
+      properties:
+        model:
+          type: string
+          maxLength: 45
+          pattern: ^[a-zA-Z0-9][a-zA-Z0-9. _-]{0,44}$
+        reasoning_effort:
+          $ref: '#/components/schemas/Effort'
+        started_at:
+          $ref: '#/components/schemas/DateTime'
+        completed_at:
+          $ref: '#/components/schemas/DateTime'
+        completion_observed_at:
+          $ref: '#/components/schemas/DateTime'
+        summary:
+          type: string
+          maxLength: 180
+          minLength: 1
+        next_step:
+          type: string
+          maxLength: 180
+          minLength: 1
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+          maxItems: 6
+      description: Checkpoint metadata, not runtime inference. Empty or invalid metadata is omitted.
+    DirectReport:
+      type: object
+      properties:
+        summary:
+          type: string
+          maxLength: 180
+          minLength: 1
+        next_step:
+          type: string
+          maxLength: 180
+          minLength: 1
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+          maxItems: 6
+      minProperties: 1
+      description: At least one surviving summary, next_step, or step. No model/effort or extra top-level
+        fields are retained.
+    Agent:
+      type: object
+      properties:
+        slot:
+          $ref: '#/components/schemas/Slot'
+        state:
+          $ref: '#/components/schemas/State'
+        task:
+          type: string
+          maxLength: 80
+        report:
+          $ref: '#/components/schemas/Report'
+      required:
+      - slot
+      - state
+      description: Six agents must be supplied in consecutive slot order. Missing task normalizes to an
+        empty string.
+    Observation:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 100
+        state:
+          $ref: '#/components/schemas/State'
+        note:
+          type: string
+          maxLength: 180
+      required:
+      - state
+      description: Observed work in a snapshot, distinct from mutable manual work records.
+    Snapshot:
+      type: object
+      properties:
+        schema_version:
+          type: integer
+          const: 2
+        observed_at:
+          $ref: '#/components/schemas/DateTime'
+        coordinator:
+          $ref: '#/components/schemas/State'
+        coordinator_report:
+          $ref: '#/components/schemas/Report'
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Agent'
+          minItems: 6
+          maxItems: 6
+        work:
+          type: array
+          items:
+            $ref: '#/components/schemas/Observation'
+          maxItems: 8
+      required:
+      - observed_at
+      - coordinator
+      - agents
+      - work
+      description: Canonical checkpoint. Latest time must advance (current identical retries deduplicate);
+        reject times >15 s in the future. Text normalization discards unknown fields.
+    StatusReceipt:
+      type: object
+      properties:
+        saved:
+          const: true
+        observed_at:
+          $ref: '#/components/schemas/DateTime'
+        deduplicated:
+          type: boolean
+          const: true
+      required:
+      - saved
+      - observed_at
+      additionalProperties: false
+    HistoryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Snapshot'
+          maxItems: 20
+        cursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - cursor
+      additionalProperties: false
+    WorkCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          minLength: 1
+        note:
+          type: string
+          maxLength: 500
+        state:
+          $ref: '#/components/schemas/WorkState'
+      required:
+      - title
+      additionalProperties: false
+      description: 'Title is required; blank after trimming is invalid. Defaults: note empty, state queued.'
+    WorkPatch:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          minLength: 1
+        note:
+          type: string
+          maxLength: 500
+        state:
+          $ref: '#/components/schemas/WorkState'
+        archived:
+          type: boolean
+      minProperties: 1
+      additionalProperties: false
+    WorkItem:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        title:
+          type: string
+          maxLength: 100
+          minLength: 1
+        note:
+          type: string
+          maxLength: 500
+        state:
+          $ref: '#/components/schemas/WorkState'
+        created_at:
+          $ref: '#/components/schemas/DateTime'
+        updated_at:
+          $ref: '#/components/schemas/DateTime'
+        archived_at:
+          anyOf:
+          - $ref: '#/components/schemas/DateTime'
+          - type: 'null'
+        version:
+          $ref: '#/components/schemas/ID'
+      required:
+      - id
+      - title
+      - note
+      - state
+      - created_at
+      - updated_at
+      - archived_at
+      - version
+      additionalProperties: false
+    WorkList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkItem'
+          maxItems: 150
+      required:
+      - items
+      additionalProperties: false
+    Assignment:
+      type: object
+      properties:
+        slot:
+          $ref: '#/components/schemas/Slot'
+        task:
+          type: string
+          maxLength: 80
+          minLength: 1
+      required:
+      - slot
+      - task
+      additionalProperties: false
+    Run:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        title:
+          type: string
+          maxLength: 100
+          minLength: 1
+        created_at:
+          $ref: '#/components/schemas/DateTime'
+        expires_at:
+          $ref: '#/components/schemas/DateTime'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Assignment'
+          minItems: 1
+          maxItems: 6
+      required:
+      - id
+      - title
+      - created_at
+      - expires_at
+      - slots
+      additionalProperties: false
+    RunCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          minLength: 1
+        tasks:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+            minLength: 1
+          minItems: 1
+          maxItems: 6
+      required:
+      - title
+      - tasks
+      description: Array order determines slots. Nonempty names are trimmed; excessive labels are truncated.
+    SlotTicket:
+      type: object
+      properties:
+        slot:
+          $ref: '#/components/schemas/Slot'
+        ticket:
+          type: string
+          maxLength: 64
+          minLength: 64
+          pattern: ^[0-9a-f]{64}$
+          description: One run + one slot. May submit multiple distinct sequence numbers before expiry.
+            Returned only on run creation; do not log/store in examples.
+      required:
+      - slot
+      - ticket
+      additionalProperties: false
+    CreatedRun:
+      type: object
+      properties:
+        run:
+          $ref: '#/components/schemas/Run'
+        tickets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlotTicket'
+          minItems: 1
+          maxItems: 6
+      required:
+      - run
+      - tickets
+      additionalProperties: false
+    RunList:
+      type: object
+      properties:
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Run'
+          maxItems: 20
+      required:
+      - runs
+      additionalProperties: false
+    Append:
+      type: object
+      properties:
+        slot:
+          $ref: '#/components/schemas/Slot'
+        seq:
+          $ref: '#/components/schemas/Sequence'
+        state:
+          $ref: '#/components/schemas/DirectState'
+        report:
+          $ref: '#/components/schemas/DirectReport'
+      required:
+      - slot
+      - seq
+      - state
+      - report
+    Event:
+      type: object
+      properties:
+        slot:
+          $ref: '#/components/schemas/Slot'
+        seq:
+          $ref: '#/components/schemas/Sequence'
+        state:
+          $ref: '#/components/schemas/DirectState'
+        report:
+          $ref: '#/components/schemas/DirectReport'
+        received_at:
+          $ref: '#/components/schemas/DateTime'
+        source:
+          type: string
+          const: agent_direct
+      required:
+      - slot
+      - seq
+      - state
+      - report
+      - received_at
+      - source
+      additionalProperties: false
+    RunDetail:
+      type: object
+      properties:
+        run:
+          $ref: '#/components/schemas/Run'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+          maxItems: 72
+      required:
+      - run
+      - events
+      additionalProperties: false
+    EventReceipt:
+      type: object
+      properties:
+        saved:
+          const: true
+        deduplicated:
+          type: boolean
+          const: true
+        event:
+          $ref: '#/components/schemas/Event'
+      required:
+      - saved
+      - event
+      additionalProperties: false
+    TaskForSlot:
+      type: object
+      properties:
+        run_id:
+          $ref: '#/components/schemas/ID'
+        title:
+          type: string
+          maxLength: 100
+          minLength: 1
+        task:
+          type: string
+          maxLength: 80
+          minLength: 1
+        created_at:
+          $ref: '#/components/schemas/DateTime'
+        expires_at:
+          $ref: '#/components/schemas/DateTime'
+        event:
+          anyOf:
+          - $ref: '#/components/schemas/Event'
+          - type: 'null'
+      required:
+      - run_id
+      - title
+      - task
+      - created_at
+      - expires_at
+      - event
+      additionalProperties: false
+    SlotHistory:
+      type: object
+      properties:
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskForSlot'
+          maxItems: 20
+        partial:
+          type: boolean
+          const: false
+      required:
+      - tasks
+      - partial
+      additionalProperties: false
+    SchemaSummary:
+      type: object
+      properties:
+        schema_version:
+          type: integer
+          const: 2
+        feeds:
+          type: object
+          properties:
+            status:
+              type: string
+            stream:
+              type: string
+            history:
+              type: string
+          required:
+          - status
+          - stream
+          - history
+        snapshot:
+          type: object
+          properties:
+            observed_at:
+              type: string
+            coordinator:
+              type: string
+            coordinator_report:
+              type: string
+            agents:
+              type: string
+            work:
+              type: string
+          required:
+          - observed_at
+          - coordinator
+          - coordinator_report
+          - agents
+          - work
+        state:
+          type: array
+          items:
+            $ref: '#/components/schemas/State'
+        tasks:
+          type: string
+        runs:
+          type: string
+        report:
+          type: string
+        writes:
+          type: string
+      required:
+      - schema_version
+      - feeds
+      - snapshot
+      - state
+      - tasks
+      - runs
+      - report
+      - writes
+      additionalProperties: false
+  responses:
+    E400:
+      description: Malformed JSON/UTF-8 or invalid history cursor.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E401:
+      description: Private ingress has no signed-in visitor for an owner-only route.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E403:
+      description: Owner, mutation, origin or scoped-ticket check denied.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E404:
+      description: Unrecognized route, invalid ID, or item/run not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E405:
+      description: Method not supported here.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E409:
+      description: Conflicting replay, stale checkpoint or manual-work capacity reached, as applicable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E410:
+      description: This run's report window is closed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E412:
+      description: Supplied ETag no longer matches the item.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E413:
+      description: Body exceeds the route's byte limit.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E415:
+      description: 'Expected Content-Type: application/json.'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E422:
+      description: Input failed route-specific validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E428:
+      description: If-Match is required for this operation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E503:
+      description: Owner, DB binding or storage is unavailable.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+x-default-access:
+  mode: private-owner-only
+  trustedIdentity: Supplied by private Sites ingress; never accept a client-specified visitor identity.
+  exceptions:
+  - 'getIdentity: before owner binding, a signed-in visitor can read only their own site-scoped identity.'
+  - 'appendReport: additionally supports the explicitly opted-in service caller plus the run/slot ticket.'

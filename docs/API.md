@@ -1,34 +1,68 @@
-# Kontrak HTTP
+# HTTP API
 
-Semua path berasal dari origin **Site Anda sendiri**. Tidak ada domain akun, ID nyata atau nilai secret di contoh ini. Di private Sites, hanya pemilik yang sudah login dapat membaca data dan mengelola pekerjaan. Header bernama di bawah adalah penanda tipe permintaan/CSRF guard; **bukan** autentikasi. Semua request mutasi browser harus seasal.
+Use the API on **your own private Site**. For runnable requests, start with the [local curl walkthrough](examples.md); for tool/client generation, use [OpenAPI 3.1](openapi.yaml). `GET /api/schema` is a compact discovery response, not a substitute for this contract.
 
-| Fungsi | Route | Perilaku |
+## Who may do what?
+
+| Caller | Reads | Writes |
 |---|---|---|
-| Checkpoint terbaru | `GET /api/status` | `null` bila kosong; objek tervalidasi bila ada. |
-| Rekam checkpoint | `POST /api/status` | JSON + `X-Control-Room-Update: checkpoint`. Timestamp harus lebih baru; retry identik diterima, payload yang konflik/stale menghasilkan 409. |
-| Riwayat | `GET /api/history[?cursor=…]` | 20 per halaman, cursor opaque untuk klien, hasil terbaru dahulu. |
-| Stream | `GET /api/live` | SSE event `pulse`, `snapshot`, `renew`; stream berumur pendek sengaja dibuka kembali. Diam bukan bukti agent selesai. |
-| Sintaks | `GET /api/schema` | Bentuk data versi saat ini. |
-| Tugas manual | `GET, POST /api/work` dan `GET, PATCH, DELETE /api/work/:id` | JSON mutasi + `X-Control-Room-Work: 1`. `Idempotency-Key` UUID v4 opsional untuk create. `If-Match` dari ETag wajib untuk update/arsip; update yang kalah mendapat 412. DELETE mengarsipkan, `?archived=1` melihat arsip, PATCH `{"archived":false}` memulihkan. |
-| Report langsung | `GET, POST /api/agent-runs` | POST JSON `{"title":"Example run","tasks":["Check layout"]}` + `X-Control-Room-Log: 1`, 1–6 tugas. Balasan create memberi tiket sekali per slot untuk run 30 menit. Jangan log balasan create. |
-| Inspeksi run | `GET /api/agent-runs/:id`, `GET /api/agent-runs/tasks/:slot` | Event bertimestamp dan data penugasan aman, tanpa tiket atau digest. |
-| Append bukti | `POST /api/agent-runs/:id/reports` | JSON + `X-Control-Room-Log: 1` dan `X-Control-Room-Agent-Ticket` dari run yang dituju. Seq 1–12 per slot: retry identik aman; konflik berbeda 409. |
+| Signed-in owner, identity verified by private Sites | Dashboard, identity, status, history, stream, manual work, runs and events | Checkpoints, manual work and run creation. Appending an event also requires that run's slot ticket. |
+| Signed-in visitor before an owner is configured | `GET /api/whoami` for **that visitor's own** site-scoped identity | None. After setup, a different signed-in user is denied. |
+| Approved, non-visitor private service caller | None, including identity and run lookup | Only `POST /api/agent-runs/:id/reports`, and only if scoped reporting is on for the instance **and** it has the right run/slot ticket. |
+| Anonymous caller or ticket alone | None | None. |
 
-**Checkpoint sintetis:** `schema_version:2`, `observed_at` timestamp UTC, `coordinator` state, opsional `coordinator_report`, `agents` enam objek terurut `{slot,state,task,report?}` dan `work` maksimal delapan item `{title,state,note}`. Lihat `fixtureSnapshot` pada `tests/sqlite-fixture.mjs`; jangan mengimpor modul Node itu dari Worker. Status: `queued`, `running`, `blocked`, `done`, `idle`, `unknown`. Awal/akhir/model/effort hanya diisi kalau teramati.
+Use the owner's usual signed-in browser for owner actions. Private Sites, not this Worker, verifies platform authentication. Do not copy login cookies, send a visitor identity header yourself, put credentials in URLs, or treat mutation markers as credentials. In OpenAPI, `x-default-access` / `x-required-platform-access` document the **platform-injected** gate. There is intentionally no “Authorize” input for the owner identity header. An omitted client credential scheme is not anonymous access. A service credential supplies **no visitor identity** and cannot post coordinator status. `ENABLE_SCOPED_REPORTS` defaults to off. Enable only for an explicitly authorized private integration. See [security](SECURITY.md) and [setup](SETUP.md).
 
-**Laporan sintetis:** `{"slot":1,"seq":1,"state":"done","report":{"summary":"Example review complete","steps":[{"label":"Check synthetic layout","state":"done","result":"Verified locally"}]}}`. Laporan langsung mencatat bukti yang dilaporkan agen; itu berbeda dari checkpoint koordinator atau bukti runtime independen. Kirim ringkasan yang aman, bukan chat/transkrip, instruksi privat, raw log, kredensial, atau penalaran privat.
+## Endpoint index
 
-Pemisahan **owner vs reporter:** default unscoped requests ditolak. Jika Anda memang mengaktifkan private service access operasi append, enable `ENABLE_SCOPED_REPORTS=true` pada instance privat Anda. Nonvisitor tetap harus melewati otorisasi platform **dan** membawa tiket yang sah (run + slot + jendela waktu); tiket tidak dapat membaca, mengubah tugas, atau membuat run. Header identitas milik akun browser yang berbeda selalu ditolak. Template tidak menyimpan, menerbitkan, atau merotasi raw credential Sites; jangan menaruhnya dalam URL, JS, repo atau log. Dengan delegasi mati, append tetap bisa dites oleh pemilik memakai tiket run-nya sendiri.
+| Operation | Successful result | Constraints |
+|---|---|---|
+| `GET /api/whoami` | `{site_user_id, owner_configured}` | Signed-in identity bootstrap. Keep the returned ID private. Requires no DB binding. |
+| `GET /api/schema` | Compact v2 contract summary | Owner access; no DB required. |
+| `GET /api/status` | Latest checkpoint, or JSON `null` if empty | Empty or stale data is not proof of inactivity. |
+| `POST /api/status` | 200 with `saved` and `observed_at` | JSON; `X-Control-Room-Update: checkpoint`. Later timestamp required; an identical **current** normalized retry returns `deduplicated:true`. Conflicting or older write: 409. |
+| `GET /api/history` | `{items,cursor}`, newest first | Up to 20 items. Pass the returned cursor back unchanged via `?cursor=…`; stop at `null`. |
+| `GET /api/live` | `text/event-stream`: `pulse`, `snapshot`, `renew` | First snapshot can be `null`. Reconnect after the short normal stream ends. No client-supplied revision/Last-Event-ID contract. |
+| `GET /api/work` | `{items:[…]}` active manual work | `?archived=1` returns only archived items. Not the same as checkpoint `work`. |
+| `POST /api/work` | 201 item + `Location` and quoted `ETag`; 200 for identical idempotent retry | JSON; `X-Control-Room-Work: 1`. Required `title` (nonblank, ≤100); optional `note` (≤500) and `state` (default `queued`). Optional UUID v4 `Idempotency-Key`. |
+| `GET /api/work/:id` | Current item + `ETag` | Includes `archived_at`, which is `null` for an active task. |
+| `PATCH /api/work/:id` | Updated item + new `ETag` | Same work marker; JSON nonempty subset of `title`, `note`, `state`, `archived`. Exact current `If-Match` required. |
+| `DELETE /api/work/:id` | Archived item + `ETag` | **Soft archive only**, no body; work marker + current `If-Match`. Restore with `PATCH {"archived":false}` and latest ETag. |
+| `POST /api/agent-runs` | 201 `{run,tickets}` | Owner; JSON `{title,tasks}` + `X-Control-Room-Log: 1`. One raw ticket per assigned slot is returned only now. Do not print or log this response. No idempotency key for run creation: do not retry blindly. |
+| `GET /api/agent-runs` | `{runs:[…]}` | Latest 20 runs with assignment slots. No tickets or ticket digests. |
+| `GET /api/agent-runs/:id` | `{run,events}` | Events ordered by receipt time descending; `seq` breaks ties. |
+| `GET /api/agent-runs/tasks/:slot` | `{tasks,partial:false}` | For that slot in the latest 20 runs: highest-sequence event per run, or `null`. |
+| `POST /api/agent-runs/:id/reports` | 201 `{saved,event}`; 200 on identical retry | JSON, log marker and `X-Control-Room-Agent-Ticket`. Wrong ticket: 403; wrong body slot: 422; conflicting content at same sequence: 409; expired run: 410. No read/update/delete privileges from a ticket. |
 
-## Bukti metadata dan Log debug
+Browser mutations must be same-origin. JSON bodies require `Content-Type: application/json`. API reads and responses are private and not cached. Manual work states: `queued`, `running`, `blocked`, `done`. Snapshots may additionally say `idle` or `unknown`; direct event states are only `running`, `blocked` or `done`.
 
-- Checkpoint: taruh nama model yang benar-benar dilaporkan pada `report.model`, dan effort terkonfirmasi pada `report.reasoning_effort`. Diterima UI: `low`, `medium`, `high`, `xhigh`, `max`, `ultra`, `persistent`. UI menyaring nama model; nilainya bukan tebakan dari tugas atau model default.
-- Snapshot dan kiriman langsung dapat membawa dua langkah **independen**. Label persis `MCP digunakan` berarti pengirim melaporkan pemakaian; `MCP tersedia` hanya menyatakan ketersediaan. Gunakan `state:"done"` untuk **bukti yang sudah dicek**, bukan untuk mengubah status tugas. Contoh sintetis: `{"label":"MCP tersedia","state":"done","result":"GitHub, Sites"}`. Ini tidak menghasilkan entri “digunakan”. Jangan memasukkan URL, akun, nama tool privat, token, atau argumen; UI hanya mengenali daftar nama layanan di `reportMeta` / `mcpNames` dalam `ui/dashboard.html`. Masing-masing langkah menggunakan satu dari maksimal enam slot langkah. Daftar tidak dikenali/tidak diberikan ditampilkan sebagai **Belum dilaporkan**, bukan “tidak ada”.
-- Route kiriman langsung hanya menyimpan `summary`, `next_step`, dan `steps`. Untuk model/effort kirim checkpoint yang mengamatinya; template tidak menyalin metadata agen lain atau menciptakan metadata dari status sukses. Ini laporan sumber terkait, bukan pengukuran telemetri model otomatis.
-- Log debug di Riwayat menampilkan waktu, slot, kategori kejadian, status, dan kode HTTP bila tersedia. UUID korelasi/sesi yang valid bersifat opsional. Teks tugas, notes, isi permintaan/balasan, header, kredensial, dan teks error mentah tidak ditampilkan dalam log ini. Kendala koneksi disimpan di memori tab, bukan D1. Akses ditolak menghapus data log di tab.
+## Payloads and limits
 
-### English reporting labels
+- **Checkpoint:** send `schema_version:2`, UTC `observed_at`, `coordinator` state, six `agents` in exact slot order 1–6 and `work` (0–8 observations). Optional `coordinator_report` and per-agent `report`. Maximum body **24,576 bytes**; an observation over 15 seconds into the future returns 422.
+- **Manual work:** create/PATCH body **4,096 bytes**. Up to **150 records in total**, including archived records; archiving does not free capacity. A different create with the same idempotency key conflicts rather than overwriting. On `412` re-read the task, reconcile changes, then send a new conditional request; never overwrite blindly.
+- **Run and report:** create or append body **6,000 bytes**. Run title ≤100 characters and 1–6 ordered nonblank task labels, up to 80 characters retained each. Tickets expire **30 minutes from run creation**. One ticket per run + slot with sequence integers **1–12**: not a one-use ticket, but each sequence's normalized content is immutable. Do not reallocate a used sequence when only the response was lost.
+- **Evidence:** `summary` and `next_step` retain up to 180 characters each. At most the first 6 input steps are considered; each requires a label, a work state, and optionally `at` (UTC, not after the report) and `result`. Label/result retain up to 100 characters. Direct reports retain only `summary`, `next_step` and `steps`, not model/effort or arbitrary tool arguments. Normalization is **not** a secret scrubber: never submit credentials, raw inputs/outputs, transcripts or private reasoning even inside allowed text fields.
 
-The default interface is English. The same reporting contract accepts either `MCP used` or `MCP digunakan` for verified use, and either `MCP available` or `MCP tersedia` for availability. Send a completed step with a comma-separated list of recognized service names. Never infer one list from the other. Each metadata step consumes one of the six report steps. The UI excludes these metadata rows from task progress counts.
+Common response bodies are `{"error":"code"}`:
 
-For a confirmed checkpoint, `{"model":"Astra 6.2","reasoning_effort":"max"}` is an example of reported fields. A configured preference does not prove the actual model or effort. Omit missing values. The direct report endpoint accepts steps, summary and next action only.
+| HTTP | Examples | What to do |
+|---|---|---|
+| 400 / 415 | `bad_json`, `invalid_cursor` / `content_type` | Use UTF-8 JSON and the proper media type, or a cursor returned by the server. |
+| 401 / 403 | `sign_in_required` / `owner_only`, `cross_origin`, `mutation_header`, `invalid_ticket` | Use the intended owner session or separately authorized append route. Never spoof identity or relax the origin guard. |
+| 404 / 405 | `not_found` / `method` | Check ID, route and method. Not every wrong method has a dedicated 405; some unrecognized forms return 404. |
+| 409 / 410 | `stale`, `idempotency_conflict`, `sequence_taken`, `capacity` / `report_window_closed` | Inspect the authoritative record for a conflict. An expired run needs a newly authorized assignment. |
+| 412 / 428 | `stale` / `precondition_required` | Supply the current ETag, including quotes, in `If-Match`. |
+| 413 / 422 | `size` / `validation`, `invalid_status`, `invalid_event`, `empty_report`, `invalid_run`, `idempotency_key` | Trim or correct payload; do not retry it unchanged. |
+| 503 | `owner_setup_required`, `database_not_configured`, `storage_unavailable` | Check your private configuration; do not claim a run succeeded. |
+
+## Reporting model, MCP and debug metadata
+
+Checkpoint reports can state the confirmed `model` and `reasoning_effort` (`low`, `medium`, `high`, `xhigh`, `max`, `ultra` or `persistent`). A configured preference is not observed execution. Omit unknown values. Do not infer one agent's model from another's or from a successful task.
+
+For MCP evidence, use a completed step labelled **MCP used** or **MCP digunakan** for confirmed use, and a separate **MCP available** or **MCP tersedia** step for availability. A completed metadata check does *not* mark its task complete. The UI expects comma-separated recognized service names; no more than eight names or 100 characters per result. Each metadata row occupies one of six allowed steps but is excluded from task-progress counts. Missing or unrecognized values mean *not reported*, not *none*. Recognized names are defined by `mcpNames` in `ui/dashboard.html`.
+
+~~~json
+{"steps":[{"label":"MCP available","state":"done","result":"GitHub, Sites"},{"label":"MCP used","state":"done","result":"GitHub"}]}
+~~~
+
+Debug history displays bounded timestamps, slot, category, state, HTTP status and an optional valid correlation/run UUID. Private labels, raw error bodies, headers and call payloads are not debug fields. Connection issues stay in tab memory (not D1), and access denial clears the tab's log. A direct report is evidence supplied by that agent, not proof that the platform executed a tool.
