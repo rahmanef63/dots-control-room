@@ -1,0 +1,900 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>Dots Control Room</title><script>
+const themeKey='dots.control-room.theme';
+const systemDark=window.matchMedia('(prefers-color-scheme: dark)');
+const validTheme=t=>t==='light'||t==='dark'||t==='system';
+let theme='system';
+try{const saved=localStorage.getItem(themeKey);if(validTheme(saved))theme=saved}catch{}
+function applyTheme(){const dark=theme==='dark'||(theme==='system'&&systemDark.matches);document.documentElement.dataset.theme=dark?'dark':'light';document.querySelector('meta[name="theme-color"]').content=dark?'#0a0a0a':'#ffffff'}
+applyTheme();
+</script>
+<style>
+/* Shared tokens. Emphasis and keyboard focus are independent of surface borders. */
+:root{
+ color-scheme:light;
+ --bg:#fff;--surface:#fafafa;--hover:#f2f2f2;--line:#e5e5e5;--control:#8a8a8a;
+ --ink:#171717;--dim:#595959;--action:#171717;--on-action:#fff;--focus:#111;
+ --track:#ededed;--series:#171717;--series2:#737373;--veil:#0006;
+ --body:system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+ --small:.8125rem;--caption:.75rem;--radius:10px;--gutter:clamp(12px,3vw,48px);
+ --left:max(var(--gutter),env(safe-area-inset-left));--right:max(var(--gutter),env(safe-area-inset-right))
+}
+:root[data-theme=dark]{
+ color-scheme:dark;
+ --bg:#0a0a0a;--surface:#141414;--hover:#232323;--line:#303030;--control:#787878;
+ --ink:#ededed;--dim:#aaa;--action:#ededed;--on-action:#0a0a0a;--focus:#fff;
+ --track:#292929;--series:#ededed;--series2:#999;--veil:#000a
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body,.shell{display:grid;grid-template: auto minmax(0,1fr) / minmax(0,1fr)}
+body{height:100vh;height:100dvh;color:var(--ink);background:var(--bg);font:1rem/1.5 var(--body);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+h1,h2,h3,h4,p,dl,dd,ul,ol{margin:0}
+h1,h2,h3,h4,strong{font-weight:630}
+h1,h2{font-size:1.0625rem;line-height:1.3;letter-spacing:-.025em}
+h3{font-size:1rem}h4{font-size:.9375rem}
+a{color:inherit;text-underline-offset:3px}
+small,.muted,.empty,.schemafoot,.panehead p,.manageddesc small,.agent-tasks>p,.worktrace>p,.steps p,.stepmeta time,#workFeedback{font-size:var(--small);color:var(--dim)}
+button,select,textarea,input{font:inherit;color:inherit;min-width:0;max-width:100%;accent-color:var(--action)}
+button,select,#workForm :is(input,textarea){border:1px solid var(--control);border-radius:7px;background:var(--bg);padding:7px 12px;min-height:44px}
+button,select,summary,.archivecheck{cursor:pointer;touch-action:manipulation}
+button{font-size:var(--small);font-weight:540;overflow-wrap:anywhere}
+button:disabled{opacity:.58;cursor:default}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#addWork,#saveWork,#confirmArchive,.tag.running{background:var(--action);color:var(--on-action);border-color:var(--action)}
+
+/* Only the selected screen scrolls. */
+.shell,.deck,.screen{min-width:0;min-height:0}
+.deck{overflow:hidden}
+.screen{height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding:8px;padding:clamp(14px,2vw,28px) var(--right) max(20px,env(safe-area-inset-bottom)) var(--left)}
+.screen:focus-visible,.tabbar button:focus-visible,.rowbtn:focus-visible,.attention button:focus-visible{outline-offset:-3px}
+.topbar,.brand,.navr,.theme-control,.navr button,.view-switch,.view-switch button,.tabbar,.archivecheck,.managedactions,.stepmeta,.controls,.history-footer,.managehead,.managedrow,.sheethead,.kanban-card-top,.kanban-head{display:flex;gap:8px;align-items:center}
+.topbar,.tabbar{padding-inline:var(--left) var(--right);border-bottom:1px solid var(--line)}
+.topbar{flex-wrap:wrap;justify-content:space-between;padding-block:max(8px,env(safe-area-inset-top)) 8px}
+.logo{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:7px;background:var(--action);color:var(--on-action);font-weight:730;font-size:1.125rem}
+.private{margin-left:3px;padding:3px 6px;font:600 .75rem/1.25 var(--mono);color:var(--dim);letter-spacing:.055em;border:1px solid var(--line);border-radius:5px}
+.navr{font-size:var(--small);margin-left:auto;flex-wrap:wrap}.brand,.navr,.theme-control,.view-switch,.agentname{min-width:0}.statusline,.theme-control{color:var(--dim)}
+.statusline{margin-inline-end:8px}.theme-control select{color:var(--ink)}
+.navr button,.view-switch button{justify-content:center;gap:7px}
+.navr svg,.view-switch svg{width:16px;height:16px;flex:none}
+#connectionDetail,#closeSheet{width:44px;padding:0;font-size:1.125rem}
+.tabbar{gap:clamp(10px,2vw,30px)}
+.tabbar button{border:none;border-radius:0;color:var(--dim);background:transparent;padding:8px 4px;font-size:.875rem}
+.tabbar [aria-selected=true]{box-shadow:inset 0 -2px var(--ink);font-weight:640;color:var(--ink)}
+.overview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;margin-bottom:18px}
+.view-head{display:contents}
+.overview h2{font-size:clamp(1.125rem,2.2vw,1.5rem);letter-spacing:-.035em}
+.view-switch{grid-column:2;grid-row:1/3;padding:3px;gap:3px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+.view-switch button{background:transparent;border:none;min-height:36px;color:var(--dim)}
+.view-switch [aria-pressed=true]{color:var(--ink);background:var(--bg);box-shadow:0 0 0 1px var(--control),0 1px 3px #0001;font-weight:640}
+.observation{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;font-size:var(--small);font-variant-numeric:tabular-nums;color:var(--dim)}
+.observation br{display:none}
+#agentHealth{font-weight:560;color:var(--ink)}
+#motionToggle{background:transparent;border:0;min-height:32px;padding:4px;text-decoration:underline;text-underline-offset:3px;font-size:var(--caption)}
+.notice,.attention{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid var(--line);border-inline-start:3px solid var(--ink);border-radius:8px;background:var(--surface);font-size:var(--small)}
+.attention p{font-weight:620;line-height:2}.attention ul,.rows,.steps,.task-group ul{padding:0;list-style:none}
+.attention ul{flex:1 1 24rem;min-width:0;max-height:clamp(64px,16dvh,140px);overflow:auto;overscroll-behavior:contain}
+.attention li button{display:block;width:100%;text-align:left;padding:4px 6px;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px}
+.attention:has(button){padding-block:4px}.attention:has(button) p{line-height:44px}
+.notice{color:var(--dim)}
+
+/* Comparison table and the common status indicators. */
+.agentbox,.pane,.task-group,#workEditor{border:1px solid var(--line);border-radius:var(--radius);overflow:clip}
+.agenttable{font-size:.875rem;table-layout:fixed;width:100%;border-collapse:collapse}
+.agenttable th,.agenttable td{padding:9px clamp(8px,1.25vw,20px);text-align:left;vertical-align:middle}
+.agenttable th{background:var(--surface);font-size:var(--small);font-weight:560;color:var(--dim)}
+.agenttable th:nth-child(1){width:16%}.agenttable th:nth-child(2){width:35%}.agenttable th:nth-child(3){width:19%}.agenttable th:nth-child(4){width:14%}
+.agenttable tbody tr{cursor:pointer;border-top:1px solid var(--line)}
+.agentname{display:inline-flex;align-items:center;gap:9px;padding:0;border:none;text-align:left;background:transparent;font-weight:640;font-size:inherit}
+.task-title,.task-note,.last-state{display:block}
+.task-note{margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.last-state{margin-top:3px;font-size:var(--caption)}
+.agenttable td:nth-child(n+4),.kanban-meta{font:.875rem/1.5 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;max-width:100%;background:var(--surface);color:var(--dim);border:1px solid var(--line);border-radius:999px;font-size:.875rem;line-height:1.4;font-weight:550}
+.tag::before{content:"";flex:none;width:8px;height:8px;border:1.5px solid currentColor;border-radius:50%}
+.tag.running::before{width:.85em;height:.85em;border-right-color:transparent}
+.tag.blocked{color:var(--ink);border-color:var(--control)}
+.tag.blocked::before{content:"!";display:grid;place-items:center;background:var(--ink);color:var(--bg);border:none;width:13px;height:13px;font:700 10px/1 var(--body)}
+.tag.done::before{width:9px;height:5px;border-width:0 0 1.5px 1.5px;transform:translateY(-1px) rotate(-45deg);border-radius:0}
+.tag.queued::before,.tag.stale,.tag.unknown{border-style:dashed}
+.tag.stale::before,.tag.unknown::before{display:none}
+
+/* Horizontal lanes for mixed states. A single group reflows across the viewport. */
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(15.5rem,1fr);align-items:start;gap:12px;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scroll-padding-inline:3px;padding:2px 2px 12px}
+.kanban-column{min-width:0;border:1px solid var(--line);border-radius:var(--radius);padding:10px;background:var(--surface)}
+.kanban-head{justify-content:space-between;padding:2px 3px 12px}
+.kanban-head h3{font-size:.875rem;letter-spacing:-.012em}
+.kanban-head span{font:var(--caption)/1.5 var(--mono);padding:1px 6px;border:1px solid var(--line);border-radius:5px;color:var(--dim)}
+.kanban-column[data-state=running] .kanban-head span{background:var(--action);color:var(--on-action);border-color:var(--action)}
+.kanban-cards{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.kanban.single{grid-auto-columns:100%;overflow:visible}
+.kanban.single .kanban-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))}
+.kanban-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%;text-align:left;padding:13px;border-color:var(--line);background:var(--bg);font-weight:400;box-shadow:0 1px 2px #00000008}
+.kanban-card-top{justify-content:space-between;flex-wrap:wrap;gap:5px}
+.kanban-task{font-weight:620;font-size:.9375rem;line-height:1.4;letter-spacing:-.014em}
+.kanban-desc,.kanban-empty{font-size:var(--small);color:var(--dim)}
+.kanban-desc:not(.kanban-last){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kanban-last{font-size:var(--caption);font-weight:540}
+.kanban-steps{display:flex;flex-wrap:wrap;gap:4px;font-size:var(--caption);color:var(--dim)}
+.kanban-steps span{padding:2px 6px;border-radius:4px;background:var(--hover)}
+.kanban-meta{display:grid;gap:2px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.kanban-empty{padding:12px 3px;border-top:1px solid var(--line)}
+
+/* Work manager and history. */
+.pane+.pane,.schemafoot{margin-top:16px}
+.panehead{padding:15px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.panehead p,.manageddesc small,.task-group h4{margin-top:4px}
+.controls,.history-footer,.managehead,.managedrow,.managedactions,.stepmeta{flex-wrap:wrap}
+.managehead,.managedrow,.history-footer,.sheethead{justify-content:space-between}
+.managebody,.controls,.history-footer,.optchart{padding:10px 16px}
+.archivecheck{font-size:var(--small);min-height:44px}.archivecheck input{width:17px;height:17px;margin:0}
+.managedrow{padding:12px 0;align-items:flex-start}
+.manageddesc{flex:1 1 240px;min-width:0}.manageddesc small{display:block}.manageddesc .tag{margin-top:6px}
+#workEditor{padding:12px;margin-block:4px}
+#workEditor:not([open]){display:none}
+#workForm{display:grid;grid-template-columns:minmax(0,1fr);max-width:40rem;gap:6px;margin-top:10px}
+#workForm :is(input,textarea,select){width:100%;margin-bottom:6px}
+#workForm textarea{resize:vertical;min-height:80px}
+#workFeedback:not(:empty){margin-block:8px}
+.controls select{font-size:var(--small);flex:0 1 auto}
+#direct-run-select{max-width:min(100%,38rem)}
+.history-footer,.optchart,.rows li+li,.task-group li+li{border-top:1px solid var(--line)}
+.optchart{padding-block:4px}.optchart summary,.archived-trace summary{min-height:44px;padding-block:11px;font-size:var(--small)}
+.empty{padding:16px}
+.rowbtn{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) fit-content(45%);gap:10px;width:100%;border:0;border-radius:0;padding:12px 16px;text-align:left;font-weight:400}
+.rowbtn strong,.rowbtn small{display:block}.rowbtn strong{font-size:.875rem}
+.plot{display:grid;gap:8px;padding-block:12px}
+.plotrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font:var(--caption)/1.5 var(--mono);color:var(--dim)}
+.bar{display:flex;border-radius:3px;overflow:hidden;background:var(--track);height:9px}
+.bar span{width:calc(var(--qty)*100%/6)}
+.bar .running{background:var(--series)}.bar .done{background:var(--series2)}
+
+/* Native dialogs. The sheet itself is the detail scroll container. */
+dialog{padding:0;color:var(--ink);background:var(--bg);border:1px solid var(--line);overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 50px #0002}
+dialog::backdrop{background:var(--veil)}
+.sheet{position:fixed;inset:0 0 0 auto;width:min(30rem,100%);max-width:none;height:100vh;height:100dvh;max-height:100dvh;margin:0;border-width:0 0 0 1px;scroll-padding-top:5rem}
+.sheethead{position:sticky;top:0;z-index:1;background:var(--bg);padding:max(10px,env(safe-area-inset-top)) 16px 10px 20px;border-bottom:1px solid var(--line)}
+.sheethead h2{max-height:25dvh;overflow:auto}
+#closeSheet{border:none;font-size:1.5rem}
+.sheetbody{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);padding:20px 20px max(24px,env(safe-area-inset-bottom))}
+.sheetbody dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sheetbody dt{color:var(--dim)}
+.sheetbody>ul{padding-inline-start:20px}
+.sheetbody>ul li+li{margin-top:8px}
+.agent-tasks,.task-group li,.worktrace{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.task-group{padding:12px}.task-group h4{margin:0 0 5px}.task-group li{gap:4px;padding:8px 0}
+.archived-trace summary{font-weight:620}
+.steps{counter-reset:step}
+.steps li{position:relative;display:grid;gap:5px;counter-increment:step;padding:7px 0 14px 36px}
+.steps li::before{content:counter(step,decimal-leading-zero);position:absolute;top:7px;left:0;display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--dim);font:var(--caption)/1 var(--mono)}
+.steps li:not(:last-child)::after{content:"";position:absolute;top:34px;left:12px;bottom:0;width:1px;background:var(--line)}
+.steps [aria-current=step]::before{background:var(--action);color:var(--on-action);border-color:var(--action)}
+.compact-dialog,.sheet[data-compact=true]{inset:0;margin:auto;width:min(26rem,100% - 28px);max-width:none;height:auto;max-height:88vh;max-height:88dvh;border-width:1px;border-radius:12px}
+.compact-dialog{padding:20px}.compact-dialog p{margin-block:10px 20px;color:var(--dim)}
+.compact-dialog .managedactions{justify-content:flex-end}
+
+@media(max-width:960px){
+ .agenttable th:nth-child(2){width:31%}.agenttable th:nth-child(3){width:21%}
+ .view-switch{grid-row:1}.overview{gap:8px 12px}
+ .observation{grid-column:1/-1}
+}
+@media(max-width:750px){
+ .topbar{display:grid;grid-template-columns:minmax(0,1fr) 3rem 3rem 44px;gap:4px 6px}
+ .navr{display:contents}.brand{grid-column:1/3}
+ .theme-control{grid-column:3/5;grid-row:1;font-size:0;gap:0;justify-content:end}
+ .theme-control select{font-size:var(--small);padding-inline:8px;width:100%}
+ .statusline{font-size:var(--caption);margin:0}
+ #refresh{grid-column:2/4;padding-inline:4px}
+ .view-switch button,#motionToggle{min-height:44px}
+}
+@media(max-width:700px){
+ .sheet{inset:auto 0 0;width:100%;height:auto;max-height:86vh;max-height:86dvh;border-width:1px 0 0;border-radius:14px 14px 0 0}
+ .sheethead{padding:8px var(--right) 8px var(--left)}
+ .sheetbody{padding:14px var(--right) max(22px,env(safe-area-inset-bottom)) var(--left)}
+ .tabbar{justify-content:space-between;gap:6px}.tabbar button{flex:auto;padding-inline:4px}
+ .overview{margin-bottom:12px}
+ .observation{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px}
+ #freshness{grid-column:1/-1}#motionToggle{grid-area:1/2}
+ .notice,.attention{padding:8px 10px;margin-bottom:12px}
+ .attention:has(button) p{line-height:1.5;padding-top:4px}
+ .attention li button{padding-inline:2px}
+ .agenttable,.agenttable tbody{display:block}
+ .agenttable thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .agenttable tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;align-items:center;padding:6px 12px 12px}
+ .agenttable tbody tr:first-child{border:0}
+ .agenttable td{padding:0}
+ .agenttable td:nth-child(2){grid-column:1/-1}
+ .agenttable td:nth-child(3){grid-area:1/2;text-align:right}
+ .agenttable td:nth-child(n+4){align-self:start;margin-top:4px}
+ .agenttable td:nth-child(4)::before,.agenttable td:nth-child(5)::before{display:block;font:var(--caption)/1.5 var(--body)}
+ .agenttable td:nth-child(4)::before{content:"Update (lokal)"}
+ .agenttable td:nth-child(5)::before{content:"Selesai (lokal)"}
+ .kanban{grid-auto-columns:minmax(235px,78%);gap:10px}
+ .kanban-column{scroll-snap-align:start}
+ .panehead,.rowbtn,.controls,.managebody,.optchart,.history-footer{padding-inline:12px}
+ #workForm :is(input,textarea,select){font-size:1rem}
+}
+@media(max-width:440px){
+ .overview{column-gap:6px}.view-switch{padding:2px;gap:1px}
+ .view-switch button{padding-inline:7px}.view-switch svg{display:none}
+ .sheetbody dl>div{grid-template-columns:minmax(0,1fr);gap:3px}
+ .rowbtn{grid-template-columns:minmax(0,1fr);gap:6px}.rowbtn .tag{justify-self:start}
+}
+@media(max-width:420px){
+ .private{display:none}.overview h2{font-size:1.0625rem}
+ .agenttable .tag{padding-inline:6px}
+}
+@media(max-width:22em){
+ .overview{grid-template-columns:minmax(0,1fr)}
+ .view-switch{grid-column:1;grid-row:auto;justify-self:stretch}
+ .view-switch button{flex:1}
+ .observation{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .topbar{grid-template-columns:minmax(0,1fr) 46px 46px 44px}
+ .theme-control select{padding-inline:4px}
+}
+@media(max-height:450px){
+ .topbar{padding-block:3px;max-height:36dvh;overflow-y:auto}
+ .screen{padding-block:10px}
+}
+@media(hover:hover){
+ button:enabled:hover,.agenttable tbody tr:hover,.attention li button:hover{background:var(--hover)}
+ .agenttable .agentname:hover{background:transparent;text-decoration:underline;text-underline-offset:3px}
+ .kanban-card:enabled:hover{border-color:var(--control);background:var(--bg)}
+ #addWork:hover,#saveWork:hover,#confirmArchive:hover{background:var(--action);filter:contrast(.8)}
+}
+@keyframes agent-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+ :root:not([data-pause-motion=true]) :is(.agenttable,.kanban,.steps [aria-current=step]) .tag.running::before{animation:agent-spin .92s linear infinite}
+ button,.agenttable tbody tr{transition:background-color .12s,border-color .12s}
+}
+@media(max-width:700px) and (prefers-reduced-motion:no-preference){.kanban:not(.single){scroll-snap-type:x proximity}}
+@media(prefers-reduced-motion:reduce){.tag.running::before{border-right-color:currentColor}}
+:root[data-pause-motion=true] .tag.running::before{border-right-color:currentColor}
+</style></head><body>
+<header class="topbar"><div class="brand"><span class="logo" aria-hidden="true">D</span><h1>Dots Control Room</h1><span class="private">PRIVAT</span></div><div class="navr"><span id="connection" class="statusline" role="status">Menghubungkan…</span><label class="theme-control" for="theme">Tema <select id="theme"><option value="system">Sistem</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label><button id="refresh"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-3l2 2M20 4v5h-5M20 14a8 8 0 0 1-14 3l-2-2M4 20v-5h5"></path></svg>Cek ulang</button><button id="connectionDetail" aria-haspopup="dialog" aria-label="Detail koneksi" title="Detail koneksi"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5M12 8v.3"></path></svg></button></div></header>
+<main class="shell"><div class="tabbar" role="tablist" aria-label="Tampilan Control Room"><button type="button" role="tab" id="tab-agents" aria-controls="screen-agents" aria-selected="true" tabindex="0">Agen</button><button type="button" role="tab" id="tab-work" aria-controls="screen-work" aria-selected="false" tabindex="-1">Pekerjaan</button><button type="button" role="tab" id="tab-logs" aria-controls="screen-logs" aria-selected="false" tabindex="-1">Riwayat</button></div><div class="deck"><div role="tabpanel" class="screen" id="screen-agents" aria-labelledby="tab-agents" tabindex="0"><section class="overview"><div class="view-head"><h2>Pemantauan agen</h2><div class="view-switch" role="group" aria-label="Tampilan daftar agen"><button type="button" id="viewTable" aria-pressed="true" aria-controls="agentTableView"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM3 9h18M3 15h18M9 9v11.5"></path></svg>Table</button><button type="button" id="viewKanban" aria-pressed="false" aria-controls="agentBoard"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM7.5 7.5V14M12 7.5v9M16.5 7.5v4"></path></svg>Kanban</button></div></div><div class="observation"><span id="agentHealth" role="status">Belum ada status</span><br><span id="freshness">Belum ada laporan</span><br><button type="button" id="motionToggle" aria-pressed="false" hidden>Jeda animasi</button></div></section><section class="attention" id="attention" hidden aria-label="Butuh perhatian"><p>Butuh perhatian</p><ul id="attentionItems"></ul></section><p class="notice" id="warning" hidden role="status"></p><div class="agentbox" id="agentTableView"><table class="agenttable" role="table" aria-label="Koordinator dan subagen"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Agen</th><th scope="col" role="columnheader">Tugas</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Update (lokal)</th><th scope="col" role="columnheader">Selesai (lokal)</th></tr></thead><tbody id="agents" role="rowgroup"></tbody></table><p class="empty" id="agentEmpty">Belum ada laporan agen.</p></div><div id="agentBoard" class="kanban" role="region" tabindex="0" aria-label="Kanban status agen" hidden></div></div><div role="tabpanel" class="screen" id="screen-work" aria-labelledby="tab-work" tabindex="0" hidden><section class="pane" id="manageWork" aria-label="Daftar pekerjaan">
+<div class="panehead managehead"><div><h2>Daftar pekerjaan</h2><p>Item ini dicatat manual. Menyimpan item tidak menjalankan agen.</p></div><button id="addWork" type="button">Tambah item</button></div>
+<div class="managebody"><label class="archivecheck"><input id="showArchived" type="checkbox"> Tampilkan arsip</label>
+<details id="workEditor"><summary id="workEditorTitle">Tambah item</summary><form id="workForm"><label for="workTitle">Judul</label><input id="workTitle" type="text" maxlength="100" required><label for="workNote">Catatan</label><textarea id="workNote" rows="3" maxlength="500"></textarea><label for="workState">Status</label><select id="workState"><option value="queued">Menunggu</option><option value="running">Dikerjakan</option><option value="blocked">Terhambat</option><option value="done">Selesai</option></select><div class="managedactions"><button id="saveWork" type="submit">Simpan</button><button id="cancelWork" type="button">Batal</button></div></form></details>
+<p id="workFeedback" role="status"></p><ul class="rows" id="managedWork"><li class="empty">Memuat item…</li></ul></div></section><section class="pane"><div class="panehead"><h2>Catatan pekerjaan dari agen</h2></div><ul class="rows" id="work"></ul></section></div><div role="tabpanel" class="screen" id="screen-logs" aria-labelledby="tab-logs" tabindex="0" hidden><section class="pane direct-pane"><div class="panehead"><h2>Kiriman langsung subagen</h2><p>Laporan yang dikirim subagen langsung ke Control Room.</p></div><div class="controls"><select id="direct-run-select" aria-label="Pilih sesi kiriman subagen" hidden></select><p id="direct-note" class="muted" role="status">Belum ada kiriman yang dimuat.</p></div><ul class="rows" id="direct-events"></ul></section><section class="pane"><div class="panehead"><h2>Laporan yang dicatat Koordinator</h2><p>Pilih laporan untuk melihat langkah agen pada saat itu.</p></div><div class="controls"><select id="slot" aria-label="Filter riwayat menurut agen"><option value="all">Semua agen</option><option value="0">Koordinator</option><option value="1">Subagen 1</option><option value="2">Subagen 2</option><option value="3">Subagen 3</option><option value="4">Subagen 4</option><option value="5">Subagen 5</option><option value="6">Subagen 6</option></select><select id="state" aria-label="Filter riwayat menurut status"><option value="all">Semua status</option><option value="running">Bekerja</option><option value="done">Selesai</option><option value="blocked">Terhambat</option><option value="queued">Menunggu</option><option value="idle">Siaga</option><option value="unknown">Belum diketahui</option></select></div><ul class="rows" id="history"></ul><p id="logmsg" class="empty" role="status">Memuat riwayat…</p><div class="history-footer"><small id="logcount">—</small><button id="older" class="linklike" hidden>Muat lebih lama</button></div><details class="optchart"><summary>Grafik delapan laporan terakhir</summary><p class="muted">Setiap baris mewakili satu laporan. Warna kontras menunjukkan agen bekerja, abu-abu menunjukkan agen selesai.</p><div class="plot" id="plot"></div></details></section><p class="schemafoot"><a href="/api/schema" target="_blank" rel="noopener noreferrer">Skema JSON untuk integrasi</a></p></div></div></main>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"><div class="sheethead"><h2 id="sheetTitle">Detail</h2><button type="button" id="closeSheet" aria-label="Tutup detail" aria-keyshortcuts="Escape" autofocus>×</button></div><div class="sheetbody" id="sheetBody"></div></dialog>
+<dialog class="compact-dialog" id="archiveDialog" aria-labelledby="archiveTitle" aria-describedby="archiveMessage"><h2 id="archiveTitle">Arsipkan item?</h2><p id="archiveMessage"></p><div class="managedactions"><button type="button" id="cancelArchive" autofocus>Batal</button><button type="button" id="confirmArchive">Arsipkan</button></div></dialog>
+<script>
+const el=id=>document.getElementById(id), labels={running:'Bekerja',idle:'Siaga',done:'Selesai',blocked:'Terhambat',queued:'Menunggu',unknown:'Belum diketahui'}, fmt=new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'medium'});
+let nextStream=0;let last=null, fail=false, busy=false, stream=null, connected=false, heard=false, denied=false, renderKey='', logs=new Map(), cursor=null, historyBusy=false, historyAgain=false, historyInitial=false, historyError=false, opener=null;
+function stamp(t){return fmt.format(new Date(t))+' lokal'}
+const timeOnly=new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function chart(){const p=el('plot');p.replaceChildren();const rows=denied?[]:[...logs.values()].sort((a,b)=>a.observed_at.localeCompare(b.observed_at)).slice(-8);if(!rows.length){p.append(create('p','Belum ada pengamatan untuk grafik.','muted'));return}for(const it of rows){const n=it.agents.filter(a=>a.state==='running').length,d=it.agents.filter(a=>a.state==='done').length,row=create('div',undefined,'plotrow'),t=create('time',timeOnly.format(new Date(it.observed_at))),bar=create('div',undefined,'bar');t.dateTime=it.observed_at;bar.setAttribute('role','img');bar.setAttribute('aria-label',n+' bekerja, '+d+' selesai dari enam');for(const [count,css] of [[n,'running'],[d,'done']]){const part=create('span',undefined,css);part.style.setProperty('--qty',count);bar.append(part)}row.append(t,bar,create('span',n+' / 6'));p.append(row)}}
+
+
+function create(tag,s,cls){const x=document.createElement(tag);if(s!==undefined)x.textContent=s;if(cls)x.className=cls;return x}
+function pill(s,old){return create('span',(old?'Terakhir: ':'')+(labels[s]||labels.unknown),'tag '+(old?'stale':s))}
+function row(name,detail,state,stale,open){const li=create('li'),b=create('button',undefined,'rowbtn'),x=create('span');b.type='button';b.setAttribute('aria-haspopup','dialog');x.append(create('strong',name));b.dataset.detailName=name;if(detail)x.append(create('small',detail));b.append(x,pill(state,stale));b.addEventListener('click',()=>open(b));li.append(b);return li}
+function detail(title,kv,extra,origin,trace,taskSlot){if(denied&&origin!==el('connectionDetail'))return;opener=origin;
+if(origin&&!origin.dataset.trigger){const group=origin.closest('ul[id]')?.id;const name=origin.querySelector('strong')?.textContent;if(group&&name)origin.dataset.trigger=group+':'+name;}
+el('sheetTitle').textContent=title;const d=create('dl');for(const [k,v] of kv){const g=create('div');g.append(create('dt',k),create('dd',v));d.append(g)}const body=el('sheetBody');const panel=taskSlot?agentTaskPanel(taskSlot):null;body.replaceChildren(d);if(trace?.groups){for(const g of trace.groups){const dbox=create('details',undefined,'archived-trace');dbox.open=trace.groups.length===1;dbox.append(create('summary',g.title));renderTrace(dbox,{archived:true,steps:g.steps});body.append(dbox)}}else if(trace)renderTrace(body,trace);if(panel)body.append(panel);if(extra.length){body.append(create('h3','Isi catatan'));const u=create('ul');for(const v of extra)u.append(create('li',v));body.append(u)}if(!sheet.open){sheet.dataset.compact=String(origin===el('connectionDetail'));sheet.showModal();sheet.scrollTop=0;body.scrollTop=0;moveSheet(false)}}
+const tabs=Array.from(document.querySelectorAll('[role=tab]'));
+function selectTab(tab,focus=false){
+ for(const b of tabs){const active=b===tab;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;el(b.getAttribute('aria-controls')).hidden=!active;}
+ if(focus)tab.focus({preventScroll:true});if(tab.id==='tab-work')loadWork(true);if(tab.id==='tab-logs')directDisplay();
+}
+bindSwitch(tabs,selectTab);
+
+function renderTrace(body,trace){
+ const section=create('section',undefined,'worktrace');
+ section.setAttribute('aria-label','Jejak kerja');
+ section.append(create('h3','Jejak kerja'));
+ const steps=trace.steps||[], active=trace.working&&!trace.archived?steps.filter(s=>s.state==='running'):[];
+ if(trace.archived)section.append(create('p','Status langkah saat laporan ini dikirim, bukan kondisi sekarang.'));
+ else if(trace.stale)section.append(create('p','Ini langkah dari laporan terakhir. Status terkini belum diketahui.'));
+ if(!steps.length){section.append(create('p',trace.working?'Agen dilaporkan bekerja, tapi langkah aktif belum dilaporkan.':'Belum ada langkah kerja yang dilaporkan.'));body.append(section);return}
+ const list=create('ol',undefined,'steps');list.setAttribute('role','list');
+ for(const s of steps){
+   const li=create('li'),meta=create('div',undefined,'stepmeta');
+   if(active.length===1&&active[0]===s)li.setAttribute('aria-current','step');
+   li.append(create('strong',s.label));
+   meta.append(pill(s.state,trace.stale||(!trace.working&&s.state==='running')));
+   if(s.at){const time=create('time',stamp(s.at));time.dateTime=s.at;meta.append(time)}
+   li.append(meta);if(s.result)li.append(create('p',s.result));list.append(li);
+ }
+ section.append(list);body.append(section);
+}
+
+const sheet=el('sheet'),reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let sheetMotion=null,closingSheet=false;
+function bindDismiss(dialog,dismiss){
+ let pointer=null,ready=false;
+ function outside(e){
+  const b=dialog.getBoundingClientRect();
+  return e.target===dialog&&(e.clientX<b.left||e.clientX>=b.right||e.clientY<b.top||e.clientY>=b.bottom);
+ }
+ dialog.addEventListener('pointerdown',e=>{ready=false;pointer=e.isPrimary&&e.button===0&&outside(e)?e.pointerId:null});
+ dialog.addEventListener('pointerup',e=>{ready=pointer===e.pointerId&&outside(e);pointer=null});
+ dialog.addEventListener('pointercancel',()=>{pointer=null;ready=false});
+ dialog.addEventListener('click',e=>{if(ready&&outside(e))dismiss();ready=false});
+ dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+}
+function finishMotion(){
+ sheetMotion?.cancel();sheetMotion=null;
+ if(closingSheet&&sheet.open)sheet.close();
+ closingSheet=false;
+}
+function moveSheet(out){
+ if(out&&(!sheet.open||closingSheet))return;
+ closingSheet=out;
+ if(!sheet.animate||pauseMotion||reducedMotion.matches||document.hidden){finishMotion();return}
+ if(out&&sheetMotion){sheetMotion.reverse();return}
+ sheetMotion?.cancel();
+ const compact=sheet.dataset.compact==='true';
+ const start=compact?{transform:'scale(.98)',opacity:0}:{transform:window.matchMedia('(max-width:700px)').matches?'translateY(100%)':'translateX(100%)'};
+ const end={transform:'none',opacity:1};
+ const animation=sheetMotion=sheet.animate(out?[end,start]:[start,end],{duration:compact?130:out?155:215,easing:out?'ease-in':'cubic-bezier(.2,.8,.2,1)'});
+ animation.onfinish=()=>{if(sheetMotion===animation)finishMotion()};
+}
+function focusItem(target){
+ target.focus({preventScroll:true});
+ queueMicrotask(()=>{if(target===document.activeElement)target.scrollIntoView?.({block:'nearest',inline:'nearest'})});
+}
+function restoreTrigger(origin,fallback){
+ const usable=b=>b?.isConnected&&!b.disabled&&!b.closest('[hidden]');
+ const id=origin?.dataset.trigger;
+ const next=usable(origin)?origin:id&&[...document.querySelectorAll('[data-trigger],[data-detail-name]')].find(b=>usable(b)&&(b.dataset.trigger||((b.closest('ul[id]')?.id||'')+':'+(b.dataset.detailName||'')))===id);
+ focusItem(next||fallback);
+}
+function resetSheet(){
+ opener=null;taskPanel=null;closingSheet=false;finishMotion();
+ if(sheet.open)sheet.close();
+ el('sheetTitle').textContent='Detail';el('sheetBody').replaceChildren();
+}
+reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)finishMotion()});
+bindDismiss(sheet,()=>moveSheet(true));
+el('closeSheet').addEventListener('click',()=>moveSheet(true));
+sheet.addEventListener('close',()=>{
+ if(sheet.open||!opener)return;
+ const origin=opener;resetSheet();
+ restoreTrigger(origin,el('refresh').disabled?el('connectionDetail'):el('refresh'));
+});
+const selector=el('theme');
+selector.value=theme;
+selector.addEventListener('change',()=>{if(!validTheme(selector.value))return;theme=selector.value;applyTheme();try{localStorage.setItem(themeKey,theme)}catch{}});
+systemDark.addEventListener('change',()=>{if(theme==='system')applyTheme()});
+window.addEventListener('storage',e=>{if(e.key!==themeKey)return;theme=validTheme(e.newValue)?e.newValue:'system';selector.value=theme;applyTheme()});
+
+const statusRows=new Map();
+const motion=el('motionToggle');
+let pauseMotion=false;try{pauseMotion=localStorage.getItem('dots.control-room.pause-motion')==='1'}catch{}
+function applyMotion(){if(pauseMotion)finishMotion();document.documentElement.dataset.pauseMotion=String(pauseMotion);motion.setAttribute('aria-pressed',String(pauseMotion));motion.textContent=pauseMotion?'Lanjutkan animasi':'Jeda animasi'}
+motion.addEventListener('click',()=>{pauseMotion=!pauseMotion;applyMotion();try{localStorage.setItem('dots.control-room.pause-motion',pauseMotion?'1':'0')}catch{}});
+applyMotion();
+const dash='—';
+function shortTime(t){return t?timeOnly.format(new Date(t)):dash}
+function doneTime(r={}){return r.completed_at?shortTime(r.completed_at):r.completion_observed_at?'Teramati '+shortTime(r.completion_observed_at):dash}
+function agentInfo(it,stale,t){
+ const r=it.report||{};
+ return [['Tugas',it.task||'Belum tercatat'],['Status',stale?(t&&it.state!=='unknown'?'Belum diketahui · terakhir '+labels[it.state]:'Belum diketahui'):labels[it.state]],...(r.summary?[['Hasil atau progres',r.summary]]:[]),...(r.next_step?[['Langkah berikut',r.next_step]]:[]),['Laporan terakhir',t?stamp(t):'Belum tercatat'],...(r.completed_at?[['Selesai',stamp(r.completed_at)]]:r.completion_observed_at?[['Selesai teramati',stamp(r.completion_observed_at)]]:[]),...(r.started_at?[['Mulai',stamp(r.started_at)]]:[]),...(r.model||r.reasoning_effort?[['Model / effort',[r.model,r.reasoning_effort].filter(Boolean).join(' · ')]]:[])];
+}
+function agentRow(it,t,stale){
+ const name=agentName(it);
+ let rec=statusRows.get(it.slot);
+ if(!rec){
+  const tr=create('tr'),button=create('button',name,'agentname'),cells=Array.from({length:5},()=>create('td'));
+  tr.setAttribute('role','row');
+  for(const cell of cells)cell.setAttribute('role','cell');
+  button.type='button';button.dataset.trigger='agent:'+it.slot;button.setAttribute('aria-haspopup','dialog');
+  cells[0].append(button);tr.append(...cells);
+  const lastState=create('small',undefined,'last-state');
+  rec={tr,button,cells,lastState};statusRows.set(it.slot,rec);el('agents').append(tr);
+  tr.addEventListener('click',e=>{
+   if(!button.contains(e.target)&&!window.getSelection()?.toString())button.click();
+  });
+ }
+ const c=rec.cells,r=it.report||{},finish=doneTime(r),state=stale?'unknown':it.state;
+ c[1].replaceChildren(create('span',it.task||dash,'task-title'));
+ const next=r.next_step&&'Berikut: '+r.next_step;
+ const note=it.state==='blocked'&&next?next:evidence(r)||next;
+ if(note)c[1].append(create('small',note,'task-note'));
+ if(rec.tr.dataset.state!==state){rec.tr.dataset.state=state;c[2].replaceChildren(pill(state,false),rec.lastState)}
+ rec.lastState.hidden=!stale||!t||it.state==='unknown';
+ rec.lastState.textContent=rec.lastState.hidden?'':'Terakhir: '+labels[it.state];
+ c[3].textContent=shortTime(t);c[3].title=t?stamp(t):'';
+ c[4].textContent=finish;c[4].title=r.completed_at?stamp(r.completed_at):r.completion_observed_at?'Selesai teramati '+stamp(r.completion_observed_at):'Jam selesai belum tercatat';
+ rec.button.onclick=()=>openAgent(it,stale,t,rec.button);
+ if(sheet.open&&opener===rec.button)rec.button.onclick();
+}
+function keepFocus(parent,fn){
+ const focused=parent.contains(document.activeElement)?document.activeElement:null,id=focused?.dataset.trigger;
+ fn();
+ if(focused&&!focused.isConnected){const next=[...parent.querySelectorAll('[data-trigger]')].find(x=>x.dataset.trigger===id);focusItem(next||parent.closest('.screen'))}
+}
+
+const VIEW_KEY='dots.control-room.agent-view';let agentView='table';try{if(localStorage.getItem(VIEW_KEY)==='kanban')agentView='kanban'}catch{}
+function selectAgentView(value){agentView=value==='kanban'?'kanban':'table';el('viewTable').setAttribute('aria-pressed',String(agentView==='table'));el('viewKanban').setAttribute('aria-pressed',String(agentView==='kanban'));el('agentTableView').hidden=agentView!=='table';el('agentBoard').hidden=agentView!=='kanban';try{localStorage.setItem(VIEW_KEY,agentView)}catch{}}
+function bindSwitch(items,select){
+ items.forEach((button,i)=>{
+  button.addEventListener('click',()=>select(button));
+  button.addEventListener('keydown',e=>{
+   if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+   const next=e.key==='ArrowRight'?(i+1)%items.length:e.key==='ArrowLeft'?(i+items.length-1)%items.length:e.key==='Home'?0:e.key==='End'?items.length-1:null;
+   if(next===null)return;
+   e.preventDefault();const target=items[next];select(target);target.focus({preventScroll:true});
+  });
+ });
+}
+bindSwitch([el('viewTable'),el('viewKanban')],button=>selectAgentView(button===el('viewKanban')?'kanban':'table'));
+selectAgentView(agentView);
+const kanbanGroups=[['queued','Menunggu / siaga'],['running','Sedang bekerja'],['blocked','Butuh perhatian'],['done','Selesai'],['unknown','Belum diketahui']];
+function kanbanGroup(state,stale){return stale?'unknown':state==='idle'?'queued':kanbanGroups.some(([k])=>k===state)?state:'unknown'}
+function evidence(report){
+ return report.summary||report.steps?.findLast(s=>s.state==='done'&&s.result)?.result;
+}
+function agentName(it){return it.slot?'Subagen '+it.slot:'Koordinator'}
+function openAgent(it,stale,t,origin){
+ detail(agentName(it),agentInfo(it,stale,t),[],origin,{stale,working:!stale&&it.state==='running',steps:it.report?.steps},it.slot);
+}
+function kanbanCard(it,t,stale){
+ const r=it.report||{},state=stale?'unknown':it.state;
+ const card=create('button',undefined,'kanban-card');
+ card.type='button';card.dataset.state=state;card.dataset.trigger='kanban:'+it.slot;card.setAttribute('aria-haspopup','dialog');
+ const top=create('span',undefined,'kanban-card-top');
+ top.append(create('strong',agentName(it)),pill(state,false));
+ card.append(top,create('span',it.task||'Belum tercatat','kanban-task'));
+ if(stale&&t&&it.state!=='unknown')card.append(create('span','Terakhir: '+labels[it.state],'kanban-desc kanban-last'));
+ const summary=evidence(r);
+ if(summary)card.append(create('span',summary,'kanban-desc'));
+ if(r.steps?.length){
+  const counts=create('span',undefined,'kanban-steps');
+  for(const [key,label] of [['done','Selesai'],['running','Aktif'],['queued','Menunggu'],['blocked','Terhambat']]){
+   const count=r.steps.filter(step=>step.state===key).length;
+   if(!count)continue;
+   const historical=key==='running'&&state!=='running';
+   counts.append(create('span',historical?'Terakhir: '+count+' berjalan':count+' '+label));
+  }
+  card.append(counts);
+ }
+ if(r.next_step)card.append(create('span','Berikut: '+r.next_step,'kanban-desc'));
+ const meta=create('span',undefined,'kanban-meta'),finish=doneTime(r);
+ meta.append(create('span',t?'Update '+shortTime(t)+' lokal':'Belum ada laporan'));
+ if(finish!==dash)meta.append(create('span',(r.completed_at?'Selesai ':'')+finish+' lokal'));
+ card.append(meta);
+ card.addEventListener('click',()=>openAgent(it,stale,t,card));
+ return card;
+}
+function drawKanban(all,t,stale){
+ const board=el('agentBoard'),opened=sheet.open?opener?.dataset.trigger:null;
+ const grouped=new Map(kanbanGroups.map(([key])=>[key,[]]));
+ for(const it of all)grouped.get(kanbanGroup(it.state,stale)).push(it);
+ const onlyUnknown=grouped.get('unknown').length===all.length;
+ const previous=onlyUnknown?0:board.scrollLeft;
+ keepFocus(board,()=>{
+  board.className=onlyUnknown?'kanban single':'kanban';
+  board.replaceChildren();
+  if(!all.length)return;
+  for(const [key,name] of kanbanGroups){
+   const items=grouped.get(key);
+   if(!items.length&&(onlyUnknown||key==='unknown'))continue;
+   const col=create('section',undefined,'kanban-column');
+   col.dataset.state=key;col.setAttribute('aria-label',name+' · '+items.length);
+   const head=create('div',undefined,'kanban-head');
+   head.append(create('h3',name),create('span',String(items.length)));
+   const cards=create('div',undefined,'kanban-cards');
+   col.append(head,cards);board.append(col);
+   if(!items.length)cards.append(create('p','Tidak ada agen.','kanban-empty'));
+   for(const it of items){
+    const card=kanbanCard(it,t,stale);
+    cards.append(card);
+    if(opened===card.dataset.trigger)openAgent(it,stale,t,card);
+   }
+  }
+ });
+ board.scrollLeft=previous;
+}
+function draw(){
+ const age=last?Math.max(0,Date.now()-Date.parse(last.observed_at)):Infinity,fresh=age<=120000&&!fail;
+ const ago=age<60000?Math.floor(age/1000)+' dtk':age<3600000?Math.floor(age/60000)+' mnt':age<86400000?Math.floor(age/3600000)+' jam':Math.floor(age/86400000)+' hari';
+ el('freshness').textContent=last?(fresh?'Laporan ':'Laporan terakhir ')+shortTime(last.observed_at)+' lokal · '+ago+' lalu':'Belum ada laporan';
+ motion.hidden=!fresh||!(last.coordinator==='running'||last.agents.some(x=>x.state==='running'));
+ const key=(last?.observed_at||'')+'|'+fresh+'|'+denied+'|'+fail;
+ if(key===renderKey)return;
+ renderKey=key;
+ const trigger=sheet.open?opener?.dataset.trigger:null;
+ const workKey=trigger?.startsWith('work:')?trigger:null;
+ const w=el('work'),notice=el('warning'),alist=el('attentionItems'),attention=el('attention'),empty=el('agentEmpty');
+ empty.hidden=!denied;empty.textContent=denied?'Masuk dengan akun yang memiliki akses.':'Belum ada laporan agen.';
+ if(!last){
+  if(workKey||trigger?.startsWith('attention:'))resetSheet();
+  const slots=denied?[]:[{slot:0,task:'Koordinator',state:'unknown'},...Array.from({length:6},(_,i)=>({slot:i+1,state:'unknown'}))];
+  drawKanban(slots,null,true);
+  if(denied){el('agents').replaceChildren();statusRows.clear()}
+  else for(const it of slots)agentRow(it,null,true);
+  keepFocus(w,()=>w.replaceChildren(create('li',denied?accessMessage:'Belum ada laporan pekerjaan.','empty')));
+  notice.hidden=!fail&&!denied;
+  notice.textContent=denied?'Akses perlu dikonfirmasi. Masuk dengan akun yang memiliki akses, lalu pilih Cek ulang.':'Sumber laporan tidak bisa dijangkau. Pilih Cek ulang untuk mencoba lagi.';
+  attention.hidden=true;alist.replaceChildren();
+  el('agentHealth').textContent=denied?'Akses dibatasi':'Status belum diketahui';
+  return;
+ }
+ notice.hidden=fresh;
+ notice.textContent=fresh?'':fail?'Koneksi terputus. Yang tampil adalah laporan terakhir.':'Laporan lebih dari 2 menit lalu. Status saat ini belum diketahui.';
+ const all=[{slot:0,task:'Koordinator',state:last.coordinator,report:last.coordinator_report},...last.agents],t=last.observed_at;
+ const running=last.agents.filter(x=>x.state==='running').length,unknown=last.agents.filter(x=>x.state==='unknown').length;
+ setText(el('agentHealth'),fresh&&unknown<last.agents.length?running+' dari '+last.agents.length+' subagen bekerja'+(unknown?' · '+unknown+' belum diketahui':''):'Status belum diketahui');
+ all.forEach(it=>agentRow(it,t,!fresh));drawKanban(all,t,!fresh);
+ const flags=[];
+ function flag(text,key,show){
+  const item=create('li'),button=create('button',text);
+  button.type='button';button.dataset.trigger=key;button.setAttribute('aria-haspopup','dialog');
+  button.addEventListener('click',()=>show(button));item.append(button);flags.push(item);
+ }
+ for(const it of all){
+  const key='attention:'+it.slot;
+  if(fresh&&it.state==='blocked'){
+   const note=it.report?.next_step||it.report?.summary||it.task||'Cek detail agen';
+   flag(agentName(it)+' · '+note,key,b=>openAgent(it,false,t,b));
+  }
+  if(trigger===key){
+   const fallback=agentView==='kanban'?el('agentBoard').querySelector('[data-trigger="kanban:'+it.slot+'"]'):statusRows.get(it.slot).button;
+   openAgent(it,!fresh,t,flags.at(-1)?.firstElementChild?.dataset.trigger===key?flags.at(-1).firstElementChild:fallback);
+  }
+ }
+ keepFocus(w,()=>{
+  w.replaceChildren();
+  let currentWorkFound=false;
+  for(const [i,it] of last.work.entries()){
+   const openWork=b=>detail(it.title,[['Status',fresh?labels[it.state]:'Belum diketahui · terakhir '+labels[it.state]],['Catatan',it.note||'Belum ada keterangan'],['Waktu laporan',stamp(t)]],[],b);
+   const li=row(it.title,it.note,it.state,!fresh,openWork),button=li.firstElementChild;
+   button.dataset.trigger='work:'+it.title+':'+last.work.slice(0,i).filter(x=>x.title===it.title).length;w.append(li);
+   if(fresh&&it.state==='blocked')flag(it.title+(it.note?' · '+it.note:''),'attention:'+button.dataset.trigger,openWork);
+   if(workKey===button.dataset.trigger||trigger==='attention:'+button.dataset.trigger){
+    currentWorkFound=true;
+    openWork(trigger===button.dataset.trigger?button:fresh&&it.state==='blocked'?flags.at(-1).firstElementChild:el('tab-agents'));
+   }
+  }
+  if((workKey||trigger?.startsWith('attention:work:'))&&!currentWorkFound)detail('Detail pekerjaan',[['Status','Belum diketahui'],['Catatan','Pekerjaan ini tidak ada di laporan terbaru. Lihat Riwayat untuk catatan sebelumnya.']],[],opener);
+  if(!last.work.length)w.append(create('li','Belum ada laporan pekerjaan.','empty'));
+ });
+ keepFocus(alist,()=>alist.replaceChildren(...flags));attention.hidden=!flags.length;
+}
+
+function selected(it,slot){if(slot==='0')return [{slot:0,task:'Koordinator',state:it.coordinator,report:it.coordinator_report}];if(slot==='all')return [{slot:0,task:'Koordinator',state:it.coordinator,report:it.coordinator_report},...it.agents];return it.agents.filter(a=>String(a.slot)===slot)}
+let lastLogKey='';
+function drawLogs(){const p=el('history'),msg=el('logmsg'),old=el('older'),slot=el('slot').value,state=el('state').value;
+const rows=denied?[]:[...logs.values()].sort((a,b)=>b.observed_at.localeCompare(a.observed_at)).filter(it=>state==='all'||selected(it,slot).some(a=>a.state===state)||(slot==='all'&&it.work.some(w=>w.state===state)));
+const logKey=JSON.stringify([denied,slot,state,rows.map(v=>v.observed_at)]);if(logKey!==lastLogKey){lastLogKey=logKey;chart();keepFocus(p,()=>{p.replaceChildren();for(const it of rows){const chosen=selected(it,slot),n=it.agents.filter(a=>a.state==='running').length,e=chosen[0];
+const note=slot==='all'?n+' / 6 subagen bekerja · '+it.work.length+' pekerjaan':(e?.task||'')+' · '+(labels[e?.state]||labels.unknown);
+const entry=row(stamp(it.observed_at),note,state!=='all'?state:slot==='all'?it.coordinator:e?.state,false,b=>detail('Catatan '+stamp(it.observed_at),[['Koordinator',labels[it.coordinator]],['Subagen bekerja',n+' / 6']], [...chosen.filter(a=>a.slot).map(a=>'Subagen '+a.slot+' · '+labels[a.state]+' · '+a.task+(a.report?.model?' · '+a.report.model:'')+(a.report?.completed_at?' · Selesai '+stamp(a.report.completed_at):a.report?.completion_observed_at?' · Teramati '+stamp(a.report.completion_observed_at):'')),...it.work.map(w=>labels[w.state]+' · '+w.title+(w.note?' · '+w.note:''))],b,{groups:chosen.filter(a=>slot!=='all'||a.report?.steps?.length).map(a=>({title:a.slot?'Subagen '+a.slot:'Koordinator',steps:a.report?.steps}))}));entry.firstElementChild.dataset.trigger='history:'+it.observed_at;p.append(entry)} });}
+msg.hidden=rows.length>0&&!historyError;msg.textContent=denied?'Akses ke riwayat perlu dikonfirmasi.':historyError?'Riwayat tidak bisa dimuat. Coba cek ulang.':!historyInitial?'Memuat riwayat…':logs.size?'Tidak ada catatan yang cocok dengan filter ini.':'Belum ada riwayat yang tercatat.';
+el('logcount').textContent=rows.length+' laporan ditampilkan';old.hidden=!cursor||denied;old.disabled=historyBusy;
+}
+// Responses from an earlier access session must never repopulate the UI.
+let accessEpoch=0,clearSerial=0;
+const accessMessage='Akses perlu dikonfirmasi.';
+function noAccess(){
+ accessEpoch++;denied=true;last=null;fail=false;busy=false;renderKey='';
+ stopStream();logs.clear();cursor=null;historyInitial=false;historyBusy=false;historyAgain=false;historyError=false;lastLogKey='';
+ resetSheet();resetArchive();
+ workTicket++;loadingWork=false;workListKey='';savingWork=false;formDirty=false;editing=null;keyForCreate=null;
+ editor.open=false;editor.hidden=true;form.reset();
+ el('workTitle').value='';el('workNote').value='';el('workState').value='queued';el('workEditorTitle').textContent='Tambah item';
+ el('addWork').disabled=true;el('showArchived').disabled=true;el('saveWork').disabled=true;
+ listWork.replaceChildren();feedback.textContent=accessMessage;
+ directBusy=false;directSignature='';directTicket++;directSelect.replaceChildren();directSelect.hidden=true;
+ directEventList.replaceChildren();el('direct-note').textContent=accessMessage;
+ setConnection('Akses perlu dikonfirmasi');draw();drawLogs();
+ el('refresh').disabled=false;el('refresh').focus({preventScroll:true});
+}
+async function readJSON(path,options={},retry=false){
+ const epoch=accessEpoch;
+ if(denied&&!retry)throw Error(accessMessage);
+ const response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(8000),...options});
+ if(epoch!==accessEpoch)throw Error(accessMessage);
+ if(response.redirected||response.status===401||response.status===403){
+  noAccess();throw Error(accessMessage);
+ }
+ if(!response.ok)throw Object.assign(Error('Data belum bisa dimuat.'),{status:response.status});
+ const data=await response.json();
+ if(epoch!==accessEpoch)throw Error(accessMessage);
+ return data;
+}
+function apply(next){
+ if(next===null){clearSerial++;const changed=last!==null;last=null;return changed}
+ if(next&&(!last||Date.parse(next.observed_at)>Date.parse(last.observed_at))){last=next;return true}
+ return false;
+}
+async function history(more=false){
+ if(denied)return;
+ if(historyBusy){if(!more)historyAgain=true;return}
+ if(more&&!cursor)return;
+ historyBusy=true;el('older').disabled=true;
+ const requestedCursor=cursor,epoch=accessEpoch;
+ try{
+  const data=await readJSON('/api/history'+(more?'?cursor='+encodeURIComponent(cursor):''));
+  if(epoch!==accessEpoch)return;
+  for(const v of data.items)logs.set(v.observed_at,v);
+  if(more||!historyInitial||!requestedCursor&&logs.size<=data.items.length)cursor=data.cursor;
+  historyInitial=true;historyError=false;
+ }catch{if(epoch===accessEpoch)historyError=true}
+ finally{
+  if(epoch===accessEpoch){
+   historyBusy=false;drawLogs();
+   if(historyAgain){historyAgain=false;history()}
+  }
+ }
+}
+async function refresh(manual=false){
+ if(busy||(denied&&!manual))return;
+ const epoch=accessEpoch;
+ busy=true;el('refresh').disabled=true;
+ try{
+  const before=last,serial=clearSerial,snapshot=await readJSON('/api/status',{},manual);
+  if(epoch!==accessEpoch)return;
+  const restoring=denied;
+  denied=false;fail=false;
+  setConnection(connected?'Koneksi langsung':'Cek berkala');
+  const changed=serial===clearSerial&&(snapshot!==null||before===last)&&apply(snapshot);
+  if(restoring){
+   editor.hidden=false;el('addWork').disabled=false;el('showArchived').disabled=false;el('saveWork').disabled=false;
+   feedback.textContent='';el('direct-note').textContent='Belum ada kiriman yang dimuat.';
+   if(!el('screen-work').hidden)loadWork(true);
+   if(!el('screen-logs').hidden)directDisplay();
+  }
+  if(changed||manual||!historyInitial)history();
+  connect();
+ }catch{
+  if(epoch===accessEpoch&&!denied){fail=true;setConnection('Gagal terhubung')}
+ }finally{
+  if(epoch===accessEpoch){busy=false;el('refresh').disabled=false;draw()}
+ }
+}
+let renewalTimer;
+function setText(node,value){if(node.textContent!==value)node.textContent=value}
+function setConnection(text){setText(el('connection'),text)}
+function stopStream(){clearTimeout(renewalTimer);renewalTimer=undefined;stream?.close();stream=null;connected=false}
+function connect(){
+ if(stream||document.hidden||!window.EventSource||denied||navigator.onLine===false||Date.now()<nextStream)return;
+ const channel=new EventSource('/api/live');stream=channel;
+ channel.addEventListener('pulse',()=>{if(stream!==channel||denied)return;connected=true;setConnection('Koneksi langsung')});
+ channel.addEventListener('snapshot',e=>{if(stream!==channel||denied)return;try{if(apply(JSON.parse(e.data)))history();fail=false;draw()}catch{}});
+ channel.addEventListener('renew',()=>{
+  if(stream!==channel||denied)return;
+  stopStream();nextStream=Date.now()+900;renewalTimer=setTimeout(()=>{renewalTimer=undefined;connect()},1000);
+ });
+ channel.onerror=()=>{
+  if(stream!==channel||denied)return;
+  stopStream();nextStream=Date.now()+15000;setConnection('Cek berkala');refresh();
+ };
+}
+
+el('refresh').onclick=()=>refresh(true);el('connectionDetail').onclick=()=>detail('Koneksi & sumber',[['Koneksi',el('connection').textContent],['Laporan agen',last?stamp(last.observed_at):'Belum ada laporan'],['MSO','Belum terhubung'],['Sumber status','Laporan yang dicatat, bukan pantauan semua sesi Dot.']],[],el('connectionDetail'));el('older').onclick=()=>history(true);el('slot').onchange=drawLogs;el('state').onchange=drawLogs;
+setInterval(()=>{if(!document.hidden&&!connected&&!denied&&navigator.onLine!==false&&!renewalTimer)refresh()},5000);setInterval(()=>{if(!document.hidden)draw()},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopStream()}else{draw();nextStream=0;refresh();connect()}});
+window.addEventListener('offline',()=>{if(denied)return;stopStream();fail=true;setConnection('Terputus');draw()});
+window.addEventListener('online',()=>{nextStream=0;refresh();connect()});if(!window.EventSource)el('connection').textContent='Mode cek berkala';refresh(true);
+
+const board=el('manageWork'), editor=el('workEditor'), form=el('workForm'), listWork=el('managedWork'), feedback=el('workFeedback');
+let editing=null, keyForCreate=null, savingWork=false, workTicket=0, loadingWork=false, workListKey='', formDirty=false;
+const isArchived=()=>el('showArchived').checked;
+const workAPI=async(path='',method='GET',data,version,idempotency)=>{
+ const hdr={};
+ if(method!=='GET')hdr['X-Control-Room-Work']='1';
+ if(data!==undefined)hdr['Content-Type']='application/json';
+ if(version)hdr['If-Match']='"'+version+'"';
+ if(idempotency)hdr['Idempotency-Key']=idempotency;
+ try{
+  return await readJSON('/api/work'+path,{method,headers:hdr,body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(9000)});
+ }catch(err){
+  const msg=err.status===412?'Item berubah di tab lain. Buka ulang item sebelum menyimpan.':err.status===422?'Judul, catatan, atau status tidak valid.':err.status===409?'Daftar telah mencapai batas penyimpanan.':method==='GET'?'Daftar item belum bisa dimuat.':'Perubahan belum terkonfirmasi.';
+  throw Object.assign(Error(msg),{status:err.status});
+ }
+};
+function showEditor(rec){
+ if(savingWork||denied)return;
+ if(formDirty&&editor.open){feedback.textContent='Simpan atau batalkan draf yang sedang diedit dulu.';el('workTitle').focus();return;}
+ editing=rec;keyForCreate=rec?null:crypto.randomUUID();formDirty=false;
+ el('workTitle').value=rec?.title||'';el('workNote').value=rec?.note||'';el('workState').value=rec?.state||'queued';
+ el('workEditorTitle').textContent=rec?'Edit item':'Tambah item';editor.open=true;el('workTitle').focus();
+}
+function closeEditor(){
+ const origin=editing&&[...listWork.querySelectorAll('[data-trigger]')].find(b=>b.dataset.trigger==='managed-edit:'+editing.id);
+ editor.open=false;formDirty=false;editing=null;keyForCreate=null;form.reset();
+ if(!el('screen-work').hidden&&!sheet.open&&!archiveDialog.open)focusItem(origin||el('addWork'));
+}
+form.addEventListener('input',()=>{formDirty=true});
+editor.addEventListener('toggle',()=>{if(!editor.open&&formDirty){editor.open=true}});
+el('addWork').onclick=()=>showEditor(null);el('cancelWork').onclick=()=>{if(!savingWork)closeEditor()};
+form.addEventListener('submit',async e=>{
+ e.preventDefault();if(savingWork||denied)return;
+ const epoch=accessEpoch; savingWork=true;el('saveWork').disabled=true;feedback.textContent='Menyimpan…';
+ const data={title:el('workTitle').value,note:el('workNote').value,state:el('workState').value};
+ try{await workAPI(editing?'/'+editing.id:'',editing?'PATCH':'POST',data,editing?.version,keyForCreate);if(epoch!==accessEpoch)return;closeEditor();feedback.textContent='Item tersimpan.';await loadWork(true)}
+ catch(err){if(epoch!==accessEpoch)return;feedback.textContent=err.message||'Data belum tersimpan.';if(err.status===412)loadWork(true)}
+ finally{if(epoch===accessEpoch){savingWork=false;el('saveWork').disabled=false}}
+});
+const archiveDialog=el('archiveDialog');
+let archivePending=null;
+function resetArchive(){
+ archivePending=null;
+ if(archiveDialog.open)archiveDialog.close();
+ el('archiveMessage').textContent='';
+}
+function cancelArchive(){
+ const origin=archivePending?.button;resetArchive();
+ if(origin)restoreTrigger(origin,el('showArchived'));
+}
+bindDismiss(archiveDialog,cancelArchive);
+el('cancelArchive').addEventListener('click',cancelArchive);
+el('confirmArchive').addEventListener('click',()=>{
+ const pending=archivePending;if(!pending)return;
+ resetArchive();toggleArchive(pending.rec,pending.button,true);
+});
+archiveDialog.addEventListener('close',()=>{if(!archiveDialog.open&&archivePending)cancelArchive()});
+async function toggleArchive(rec,button,confirmed=false){
+ if(savingWork||denied)return;
+ if(!rec.archived_at&&!confirmed){
+  archivePending={rec,button};
+  el('archiveMessage').textContent='“'+rec.title+'” akan dipindahkan ke arsip. Anda bisa memulihkannya dari Tampilkan arsip.';
+  archiveDialog.showModal();return;
+ }
+ const epoch=accessEpoch;savingWork=true;button.disabled=true;feedback.textContent=rec.archived_at?'Memulihkan…':'Mengarsipkan…';
+ try{
+  await workAPI('/'+rec.id,rec.archived_at?'PATCH':'DELETE',rec.archived_at?{archived:false}:undefined,rec.version);
+  if(epoch!==accessEpoch)return;
+  feedback.textContent=rec.archived_at?'Item dipulihkan.':'Item diarsipkan. Bisa dipulihkan dari Tampilkan arsip.';
+  await loadWork(true);
+ }catch(err){if(epoch!==accessEpoch)return;feedback.textContent=err.message||'Perubahan belum terkonfirmasi.';if(err.status===412)await loadWork(true)}
+ finally{
+  if(epoch===accessEpoch){
+   savingWork=false;button.disabled=false;
+   if(!denied&&!sheet.open&&!archiveDialog.open&&!el('screen-work').hidden&&(document.activeElement===document.body||document.activeElement===button))restoreTrigger(button,el('showArchived'));
+  }
+ }
+}
+async function loadWork(force=false){
+ if(denied||(!force&&(loadingWork||document.hidden||el('screen-work').hidden||savingWork)))return;
+ loadingWork=true;
+ const serial=++workTicket, archived=isArchived();
+ try{
+  const data=await workAPI(archived?'?archived=1':'');
+  if(serial!==workTicket)return;
+  if(feedback.textContent==='Daftar item belum bisa dimuat.')feedback.textContent='';
+  const key=JSON.stringify([archived,data.items.map(r=>[r.id,r.version])]);
+  if(key!==workListKey){
+   workListKey=key;keepFocus(listWork,()=>{
+    listWork.replaceChildren();
+    if(!data.items.length)listWork.append(create('li',archived?'Belum ada arsip.':'Belum ada item. Pilih Tambah item.','empty'));
+    for(const r of data.items){
+     const li=create('li',undefined,'managedrow'),desc=create('div',undefined,'manageddesc'),actions=create('div',undefined,'managedactions');
+     desc.append(create('strong',r.title));if(r.note)desc.append(create('small',r.note));
+     const chip=pill(r.state,false);desc.append(chip);
+     if(!r.archived_at){const btn=create('button','Edit');btn.type='button';btn.dataset.trigger='managed-edit:'+r.id;btn.setAttribute('aria-label','Edit '+r.title);btn.onclick=()=>showEditor(r);actions.append(btn)}
+     const arc=create('button',r.archived_at?'Pulihkan':'Arsipkan');arc.type='button';arc.dataset.trigger='managed-archive:'+r.id;arc.setAttribute('aria-label',(r.archived_at?'Pulihkan ':'Arsipkan ')+r.title);
+     if(!r.archived_at)arc.setAttribute('aria-haspopup','dialog');arc.onclick=()=>toggleArchive(r,arc);actions.append(arc);li.append(desc,actions);listWork.append(li);
+    }
+   });
+  }
+ }catch(err){if(serial!==workTicket)return;if(force||!workListKey)setText(feedback,err.message||'Daftar item belum bisa dimuat.')}
+ finally{if(serial===workTicket)loadingWork=false}
+}
+el('showArchived').onchange=()=>{
+ workListKey='';listWork.replaceChildren();loadWork(true);
+};
+setInterval(()=>loadWork(),5000);
+
+
+const directSelect=el('direct-run-select'),directEventList=el('direct-events');
+let directBusy=false,directSignature='',directTicket=0;
+const directNote=el('direct-note');
+function clearDirect(){
+ directEventList.replaceChildren();directSignature='';
+ setText(directNote,'Memuat kiriman…');
+}
+function directRead(path){return readJSON(path,{signal:AbortSignal.timeout(7500)})}
+let taskPanel;
+const taskGroups=[
+ ['running','Sedang dikerjakan','Tidak ada tugas aktif yang terkonfirmasi.'],
+ ['done','Selesai','Belum ada tugas selesai yang tercatat.'],
+ ['pending','Belum mulai dilaporkan','Tidak ada penugasan aktif tanpa laporan mulai.'],
+ ['blocked','Terhambat',''],
+ ['unknown','Belum diketahui','']
+];
+function groupTask(task,at){
+ if(task.unavailable)return 'unknown';
+ const e=task.event;
+ if(!e)return at<Date.parse(task.expires_at)?'pending':'unknown';
+ if(e.state==='done'||e.state==='blocked')return e.state;
+ return e.state==='running'&&at<Date.parse(task.expires_at)&&at-Date.parse(e.received_at)<=120000?'running':'unknown';
+}
+function agentTaskPanel(slot){
+ if(sheet.open&&taskPanel?.slot===slot&&taskPanel.node.isConnected)return taskPanel.node;
+ const node=create('section',undefined,'agent-tasks'), status=create('p','Memuat penugasan…');
+ node.setAttribute('aria-label','Daftar tugas subagen');status.setAttribute('role','status');
+ node.append(create('h3','Penugasan langsung'),status);
+ const p={slot,node,status,list:create('div',undefined,'agent-tasks'),signature:null,busy:false};
+ node.append(p.list);taskPanel=p;queueMicrotask(()=>refreshTaskPanel(p));return node;
+}
+async function refreshTaskPanel(p=taskPanel){
+ if(denied||!p||p.busy||!sheet.open||!p.node.isConnected||document.hidden)return;
+ p.busy=true;
+ try{
+  const {tasks,partial}=await directRead('/api/agent-runs/tasks/'+p.slot);
+  if(!p.node.isConnected||!sheet.open||p!==taskPanel)return;
+  const at=Date.now(),grouped=tasks.map(t=>[t,groupTask(t,at)]);
+  setText(p.status,partial?'Sebagian laporan belum bisa dimuat.':'Kiriman subagen dari 20 sesi terbaru.');
+  const signature=JSON.stringify(grouped);
+  if(signature===p.signature)return;
+  p.signature=signature;
+  const sections=[];
+  for(const [state,label,empty] of taskGroups){
+   const matches=grouped.filter(x=>x[1]===state);
+   if(!matches.length&&!empty)continue;
+   const section=create('section',undefined,'task-group');
+   section.append(create('h4',label+' · '+matches.length));
+   if(!matches.length)section.append(create('small',empty));
+   else {
+    const ul=create('ul');ul.setAttribute('role','list');
+    for(const [t] of matches){
+     const item=create('li'), e=t.event;
+     item.append(create('strong',t.task),create('small',t.title+' · Ditugaskan '+stamp(t.created_at)));
+     if(e){
+      const time=create('time','Laporan '+(state==='unknown'?'terakhir ':'')+'diterima '+stamp(e.received_at));time.dateTime=e.received_at;
+      item.append(create('small'));
+      item.lastChild.append(time);
+      if(e.report?.summary)item.append(create('span',e.report.summary));
+      if(e.report?.next_step)item.append(create('small','Berikutnya: '+e.report.next_step));
+     }else if(state==='unknown')item.append(create('small',t.unavailable?'Laporan belum bisa dimuat.':'Tidak ada laporan sebelum sesi berakhir.'));
+     ul.append(item);
+    }
+    section.append(ul);
+   }
+   sections.push(section);
+  }
+  p.list.replaceChildren(...sections);
+ }catch(err){
+  if(!p.node.isConnected||!sheet.open||p!==taskPanel)return;
+  p.signature=null;p.list.replaceChildren();
+  setText(p.status,'Daftar tugas belum bisa dimuat. Status terkini belum diketahui.');
+ }finally{p.busy=false;}
+}
+setInterval(()=>refreshTaskPanel(),5000);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden||!taskPanel||!sheet.open)return;
+ taskPanel.signature=null;taskPanel.list.replaceChildren();
+ setText(taskPanel.status,'Memuat penugasan…');refreshTaskPanel();
+});
+async function directDisplay(changed=false){
+ if(denied||document.hidden||el('screen-logs').hidden||directBusy&&!changed)return;
+ const serial=++directTicket;directBusy=true;
+ if(changed)clearDirect();
+ try{
+  const {runs}=await directRead('/api/agent-runs');
+  if(serial!==directTicket)return;
+  const previous=directSelect.value, id=runs.some(r=>r.id===previous)?previous:runs[0]?.id;
+  if(directSelect.options.length!==runs.length||[...directSelect.options].some((o,i)=>o.value!==runs[i].id)) {
+   directSelect.replaceChildren(...runs.map(r=>{const o=create('option',r.title+' · '+stamp(r.created_at));o.value=r.id;return o}));
+   if(id)directSelect.value=id;directSelect.hidden=!runs.length;
+  }
+  if(!id){
+   setText(directNote,'Belum ada catatan yang dikirim langsung oleh agen.');
+   directEventList.replaceChildren();directSignature='';return;
+  }
+  if(previous!==id)clearDirect();
+  const {run,events}=await directRead('/api/agent-runs/'+id);
+  if(serial!==directTicket||directSelect.value!==id)return;
+  setText(directNote,events.length?'Waktu penerimaan laporan dalam lokal.':'Sesi ini belum menerima kiriman langsung.');
+  const signature=JSON.stringify([id,...events.map(x=>[x.slot,x.seq,x.received_at])]);
+  if(signature===directSignature)return;directSignature=signature;
+  keepFocus(directEventList,()=>{
+   directEventList.replaceChildren();
+   for(const x of events){
+    const person='Subagen '+x.slot, task=run.slots.find(y=>y.slot===x.slot)?.task||'';
+    const li=row(person,task+' · '+stamp(x.received_at),x.state,true,b=>detail(person,[['Sumber','Dikirim langsung ke situs'],['Tugas',task],['Diterima',stamp(x.received_at)],...(x.report.summary?[['Hasil atau progres',x.report.summary]]:[]),...(x.report.next_step?[['Berikutnya',x.report.next_step]]:[])],[],b,{archived:true,stale:false,working:false,steps:x.report.steps}));
+    li.firstElementChild.dataset.trigger='direct:'+x.slot+':'+x.seq;directEventList.append(li);
+   }
+  });
+ }catch{
+  if(serial===directTicket)setText(directNote,'Log kiriman belum bisa dimuat.');
+ }finally{if(serial===directTicket)directBusy=false}
+}
+directSelect.addEventListener('change',()=>directDisplay(true));
+setInterval(directDisplay,5000);
+
+</script></body></html>
