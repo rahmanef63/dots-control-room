@@ -19,7 +19,7 @@ const s=http.createServer(async (incoming,out)=>{
   const req=new Request(u,{method:incoming.method,headers:h,signal:ctrl.signal,...(['GET','HEAD'].includes(incoming.method)?{}:{body:Readable.toWeb(incoming),duplex:'half'})});
   const response=await worker.fetch(req,env);out.writeHead(response.status,Object.fromEntries(response.headers));
   if(!response.body){out.end();return;}
-  if(u.pathname==='/'){out.end((await response.text()).replace('>PRIVAT<','>DEMO LOKAL<').replace('<h1>Dots Control Room</h1>','<h1 title=\"Contoh sintetis\">Demo Lokal</h1>'));return;}
+  if(u.pathname==='/'){out.end((await response.text()).replace('>PRIVATE<','>DEMO<').replace('<h1>Dots Control Room</h1>','<h1 title=\"Contoh sintetis\">Demo Lokal</h1>'));return;}
   Readable.fromWeb(response.body).on('error',()=>out.destroy()).pipe(out);
  }catch{if(!out.headersSent)out.writeHead(500);out.end();}
 });

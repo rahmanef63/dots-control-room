@@ -65,6 +65,7 @@ function dashboardDOM() {
       if (selector === '[hidden]' && this.hidden || selector === '.screen' && this.className === 'screen') return this;
       return this.parentElement?.closest(selector);
     }
+    querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
     querySelectorAll(selector) {
       return descendants(this).filter(n => {
         if (selector === '[role=tab]') return n.attrs.role === 'tab';
@@ -105,7 +106,9 @@ function trigger(node, key) {
   return found;
 }
 
-async function dashboard(storage = new Map(), data = snapshot) {
+async function dashboard(storage = new Map(), data = snapshot, browserDefaults = false) {
+  // The original regression suite asserts Indonesian labels. Test the English default separately.
+  if(!browserDefaults&&!storage.has('dots.control-room.language'))storage.set('dots.control-room.language','id');
   const { doc, ids, root } = dashboardDOM();
   const clock = { now: Date.parse(observed_at) + 120000 };
   const routes = {
@@ -590,4 +593,71 @@ test('debug compares snapshots in time order and ignores unreported MCP and inva
  assert.match(debugOutput(app),/HTTP 502/);
  assert.equal(evaluate('correlation("Bearer test-secret")'), '');
  assert.equal(evaluate('correlation("'+debugRunId+'")'),debugRunId);
+});
+
+test('an unconfigured browser starts in English and never invents a model, effort or MCP usage', async () => {
+  const { ids, evaluate, doc } = await dashboard(new Map(), snapshot, true);
+  assert.equal(doc.documentElement.lang,'en');
+  assert.equal(ids.language.value,'en');
+  assert.equal(ids.agentHealth.textContent, '1 of 6 subagents working');
+  assert.match(trigger(ids.agentBoard,'kanban:1').textContent,/Working/);
+  assert.equal(evaluate("reportMeta({}).model"),'Not reported');
+  assert.equal(evaluate("reportMeta({}).effort"),'Not reported');
+  assert.equal(evaluate("reportMeta({steps:[{label:'MCP available',state:'done',result:'Sites'}]}).used"),'Not reported');
+  for(const label of ['MCP used','MCP digunakan']){
+    assert.equal(evaluate("reportMeta({steps:[{label:'"+label+"',state:'done',result:'GitHub, Sites'}]}).used"),'GitHub, Sites');
+  }
+  ids.connectionDetail.click();
+  assert.match(ids.sheetBody.textContent, /Preferred effortMax when available/);
+  assert.doesNotMatch(ids.sheetBody.textContent,/GPT-|GitHub|Google Drive/);
+});
+
+test('language switching preserves view, user content and unsaved notes, including text identical to labels',async () => {
+  const storage = new Map(), data=structuredClone(snapshot);
+  data.agents[0].task='Catatan';
+  const {ids,doc,evaluate}=await dashboard(storage,data,true);
+  ids.viewKanban.click();
+  ids['tab-work'].click();
+  await settle();
+  ids.workTitle.value='Catatan';
+  ids.workNote.value='Working';
+  ids.workForm.dispatchEvent(new Event('input'));
+  ids.language.value='id';ids.language.dispatchEvent(new Event('change'));
+  await settle();
+  assert.equal(doc.documentElement.lang,'id');
+  assert.equal(storage.get('dots.control-room.language'),'id');
+  assert.equal(ids.agentHealth.textContent,'1 dari 6 subagen bekerja');
+  assert.equal(ids.agentBoard.hidden,false);
+  assert.ok(trigger(ids.agentBoard,'kanban:1').textContent.includes('Catatan'));
+  assert.equal(ids.workTitle.value,'Catatan');assert.equal(ids.workNote.value,'Working');assert.equal(evaluate('formDirty'),true);
+  assert.equal((await dashboard(storage,data,true)).ids.language.value,'id');
+  ids.language.value='en';ids.language.dispatchEvent(new Event('change'));await settle();
+  assert.equal(doc.documentElement.lang,'en');
+  assert.equal(ids.workTitle.value,'Catatan');assert.equal(ids.workNote.value,'Working');
+  assert.ok(trigger(ids.agentBoard,'kanban:1').textContent.includes('Catatan'));
+  assert.equal(evaluate("reportMeta({model:'GPT-6.2 Astra',reasoning_effort:'high'}).effort"),'high');
+  assert.ok(!JSON.stringify([...storage]).includes('Catatan'));
+});
+
+test('changing language after access denial cannot restore a report from an earlier session',async () => {
+  const app=await debugFixture();
+  app.routes['/api/status']={status:403};
+  await app.evaluate('refresh(true)');
+  app.ids.language.value='en';app.ids.language.dispatchEvent(new Event('change'));
+  await settle();
+  assert.equal(app.ids.agentHealth.textContent,'Access restricted');
+  assert.equal(app.ids.debugRows.children.length,0);
+  assert.equal(app.ids.agentBoard.children.length,0);
+  assert.equal(app.ids.sheetBody.textContent,'');
+  assert.equal(app.ids.sheetTitle.textContent,'Details');
+  assert.equal(app.ids.debugPanel.hidden,true);
+});
+
+test('short Astra identifiers are accepted without treating the name as evidence of effort', async () => {
+  const {evaluate}=await dashboard(new Map(),snapshot,true);
+  assert.equal(evaluate("reportMeta({model:'Astra 6.2'}).model"),'Astra 6.2');
+  assert.equal(evaluate("reportMeta({model:'Astra 6.2'}).effort"),'Not reported');
+  assert.equal(evaluate("reportMeta({model:'Astra 6.2 private'}).model"),'Not reported');
+  assert.equal(evaluate("reportMeta({model:'Astra 6.2',reasoning_effort:'max'}).effort"),'max');
+  assert.equal(evaluate("reportMeta({model:'Astra-6.3',reasoning_effort:'medium'}).model"),'Astra-6.3');
 });

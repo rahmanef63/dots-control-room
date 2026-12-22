@@ -31,12 +31,12 @@ test('denied access clears private details, listeners and forms and rejects earl
 });
 test('no client key for stored activity, no trackers or external font/analytics requests',()=>{
  const urls=[...html.matchAll(/(?:src|href)\s*=\s*["'](https?:\/\/[^"']+)/gi)].map(x=>x[1]);assert.deepEqual(urls,[]);
- const storage=[...html.matchAll(/localStorage\.setItem\(([^,]+),/g)].map(x=>x[1]);assert.equal(storage.length,3);
+ const storage=[...html.matchAll(/localStorage\.setItem\(([^,]+),/g)].map(x=>x[1]);assert.deepEqual(storage.sort(),["'dots.control-room.pause-motion'",'VIEW_KEY','languageKey','themeKey'].sort());
  assert.ok(!html.includes('sessionStorage'));assert.ok(!html.includes('indexedDB'));
  assert.match(html,/new EventSource\('\/api\/live'\)/);assert.match(html,/aria-label=/);
 });
 test('single unknown lane has an accessible heading; refresh stays named even on a narrow display',()=>{
  assert.match(html,/heading\.id='unknownLaneTitle'/);assert.match(html,/aria-describedby','unknownLaneTitle'/);
- assert.match(html,/<button id="refresh" aria-label="Cek ulang" title="Cek ulang">/);
+ assert.match(html,/<button id="refresh" aria-label="Refresh" title="Refresh">/);
  assert.match(html,/@media\(max-width:22em\)/);assert.match(html,/height:fit-content/);
 });

@@ -1,14 +1,14 @@
 # Dots Control Room
 
-Dasbor privat untuk menjawab tiga pertanyaan: siapa yang sedang bekerja, langkah apa yang benar-benar dilaporkan, dan kapan laporan terakhir diterima? Tabel dan Kanban menampilkan data yang sama. Klik agen untuk melihat langkah, bukti hasil singkat, waktu, dan kendala. Laporan yang kedaluwarsa tampil sebagai **belum diketahui**, bukan aktivitas yang masih berjalan.
+**Table** and **Kanban** show the same checkpoint for one coordinator and six agent slots. Open a row or card to inspect steps, evidence, blockers and the next action. After 120 seconds without a fresh checkpoint, current status becomes unknown. Earlier observations remain in History.
 
-Ini **template source**, bukan akun, Site, data, atau koneksi agent yang bisa diwarisi. Menambah tugas manual tidak menjalankan bot. Tidak ada riset, telemetry, akun demo produksi, pekerjaan terjadwal, atau sinkronisasi dari akun orang lain.
+The dashboard starts in English. You can switch to Bahasa Indonesia and change the theme. Times follow your browser’s time zone. In **History → Debug log**, filter status changes, direct reports and error codes by agent or event type. Keep diagnostic references private.
 
-**Membaca tampilan:** kuning menandai pekerjaan berjalan, hijau selesai, dan merah kendala/error; setiap warna dilengkapi label. Di detail agen, model, effort, **MCP digunakan**, dan **MCP tersedia** hanya muncul sesuai laporan. Tersedia tidak berarti pernah dipakai. Tab Riwayat memiliki **Log debug** berisi perubahan status dan kode kendala tanpa pesan mentah. [Cara pengirim melaporkan buktinya](docs/API.md#bukti-metadata-dan-log-debug).
+Adding a work item or recording an assignment does not launch an agent. The dashboard has no automatic access to chats, sessions or connected apps.
 
-## Coba di komputer sendiri
+## Try it locally
 
-Prasyarat: Node.js 24+. Tidak ada dependensi npm, database eksternal, atau API key.
+With Node.js 24 or later, run these commands from the unconfigured template.
 
 ```sh
 npm test
@@ -16,30 +16,51 @@ npm run privacy
 npm run dev
 ```
 
-Buka alamat loopback yang tercetak. Contoh hanya berisi data sintetis, menetapkan identitas palsu **di server lokal saja**, dan mulai ulang dari kosong setiap kali proses ditutup. Waktu mengikuti zona waktu browser. Untuk build lokal tanpa Site ID: `npm run build`. Tes memakai SQLite asli di memori lewat adapter yang meniru antarmuka D1, bukan akun Cloudflare atau hosted D1.
+Open the loopback URL printed by the dev server. It uses a synthetic identity and temporary data. The contract tests use in-memory SQLite through a D1 adapter. Run `npm run build` for a local build without a Site ID.
 
-## Buat Site privat milik Anda
+If your account lacks private Sites, D1 or secure runtime configuration, use the local preview. Keep the dev server on loopback. Leave hosted setup pending until those capabilities are available.
 
-1. Melalui ChatGPT Sites, daftarkan **Site baru, privat**. Buka checkout source milik Site baru; jangan memakai checkout, ID, database, data awal, atau domain Site lain. Pertahankan akun/visibility default Anda.
-2. Salin hanya source template (tanpa `.git`, `dist` atau data lokal) ke checkout tersebut. Di checkout privat yang terpisah, buat **`.openai/hosting.json`** memakai contoh `.openai/hosting.example.json`. Ganti placeholder dengan **ID baru yang dikembalikan Sites**, bukan nilai yang Anda tebak. Di checkout Site ini saja, pastikan manifest aktual dapat dilacak oleh alur source Sites; baris ignore pada repo template sengaja mencegahnya turut dibagikan.
-3. Pakai Worker ES module, **bukan** static Site. Manifest minimal adalah `{"project_id":"<NEW_PRIVATE_SITE_ID>","d1":"DB"}`. Jangan tambahkan `static`. D1 dibuat oleh Sites; ambil binding yang sama melalui `env.DB`. R2 tidak diperlukan: tambahkan `"r2":"BUCKET"` **hanya** jika Anda nanti membuat fitur unggah/berkas. Template ini tidak memiliki endpoint upload.
-4. Jalankan `npm test` dan `npm run build:hosted` pada checkout Site. Output: `dist/server/index.js` yang default-export objek `fetch(request, env)`, `dist/.openai/hosting.json`, dan `dist/drizzle/*.sql`. Simpan dan deploy privat melalui workflow Sites. Komit ke repositori GitHub ini **bukan** deploy.
-5. Sebelum konfigurasi owner, halaman data gagal tertutup. Dengan Site tetap **owner-private**, buka `/api/whoami` sambil masuk sebagai pemilik untuk melihat ID khusus Site milik Anda. Konfigurasikan **`OWNER_SITE_USER_ID`** lewat pengelolaan secret/runtime Sites (hanya nama variabel ada di repo), lalu verifikasi pembacaan dan pengiriman laporan sintetis. Per akun, ID ini berbeda antar-Site. Jangan jadikan orang pertama yang berkunjung sebagai owner.
-6. Sambungkan pengirim laporan Anda sendiri. Lihat [kontrak HTTP](docs/API.md). UI/stream membaca data; tidak membaca otomatis percakapan atau status sesi model. Jangan menerbitkan Site publik sebagai jalan pintas untuk menghidupkan feed.
+## Create your own private Site
 
-## Arsitektur
+Use the [copy-paste setup prompt](docs/SETUP.md) or follow these steps.
 
-```text
-Browser → ingress private ChatGPT Sites → owner gate → Worker ES module → D1
-                                                    ↳ R2 hanya jika fitur berkas ditambahkan
+1. Create a **new owner-only ChatGPT Site** and open its separate source checkout. Copy the template source, excluding Git history, build output, local data and existing instance configuration. Use a fresh D1 database. Keep the template repository private.
+2. In the new checkout only, copy `.openai/hosting.example.json` to `.openai/hosting.json`. Replace the placeholder below with the project ID returned by Sites. Ensure the Site source workflow includes the manifest despite the template’s ignore rule.
+
+   ```json
+   {"project_id":"<NEW_PRIVATE_SITE_ID>","d1":"DB"}
+   ```
+
+3. Use the Worker ES module with D1 bound to `env.DB`. Omit static hosting and R2. Run `npm test` and `npm run build:hosted`. Check for `dist/server/index.js`, `dist/.openai/hosting.json` and `dist/drizzle/*.sql`. Deploy privately through Sites. Review [migration and rollback notes](docs/DATA.md) before retrying a failed deployment.
+4. While signed in as the owner, open `/api/whoami` on the private Site. Set its `site_user_id` as `OWNER_SITE_USER_ID` through secure runtime configuration. Keep the value out of source, chat and logs. Until configured, the Worker returns 503 for dashboard data.
+5. Verify owner access and an empty `GET /api/status` response of `null`. Check that unauthenticated and non-owner access is denied without granting anyone access. With permission to persist synthetic records, check both views, stream updates, History, work edits, archive and restore, and a scoped report. Local tests alone cannot establish hosted readiness.
+
+## Connect a reporter
+
+Follow the [HTTP contract](docs/API.md) and [trust boundaries](docs/SECURITY.md). Only the private Sites ingress can establish owner identity. Request markers cannot authenticate a caller. Keep `ENABLE_SCOPED_REPORTS` off by default. Delegated reporting requires separate authorization, private service access and a short-lived ticket for one run and slot. Never log a run creation response or include tickets in URLs.
+
+For each separately authorized agent, choose the highest reasoning effort offered for its account and model, preferring **Max** where available. **GPT-6.2 Astra with Max** is an example only if the host explicitly offers both together. Record `model` and `reasoning_effort` in a checkpoint report only when the runtime confirms them. Omit unconfirmed fields, even if the request named a model or effort.
+
+Report MCP tools explicitly in `report.steps`. This synthetic example records that both tools were available and only GitHub was used.
+
+```json
+[
+  {"label":"MCP available","state":"done","result":"GitHub, Google Drive"},
+  {"label":"MCP used","state":"done","result":"GitHub"}
+]
 ```
 
-- `ui/dashboard.html`: vanilla HTML/CSS/JS, tampilan responsif, detail yang dapat dinavigasi dengan keyboard, preferensi tampilan di browser. Tidak ada framework atau layanan gambar pihak ketiga.
-- `worker/main.mjs`: otorisasi tiap operasi di sisi server, pekerjaan manual berversi, checkpoint, riwayat, sesi dan laporan subagen, stream yang dibatasi waktu.
-- `drizzle/0000_initial.sql`: skema SQLite/D1. Data dipisah ke snapshot, status per-slot, ringkasan kerja, tugas, run, penugasan, laporan dan langkah. D1 menyimpan **record**; bukan satu objek JSON untuk seluruh dashboard. Beberapa metadata laporan kecil di snapshot berupa JSON tervalidasi.
-- `scripts/build.mjs`, `tests/`: build deterministik dan tes kontrak dengan fixture sintetis lokal. Tidak ada DDL pada request handler.
-- `docs/DATA.md`: migrasi berurutan, rollback dan batas runtime. [Batas kepercayaan dan rilis](docs/SECURITY.md).
+The equivalent Indonesian labels are `MCP tersedia` and `MCP digunakan`. Use a comma-separated list of recognized names only, up to eight names and 100 characters per result. Omit a step when the evidence is missing. Unreported usage remains unknown. Send brief outcomes only and exclude credentials, private reasoning, transcripts and raw logs.
 
-UI berbahasa Indonesia dan menampilkan satu koordinator + enam slot. Jumlah slot adalah kontrak v2, bukan klaim bahwa enam agen sedang berjalan. Freshness saat ini **120 detik**; langkah lama diberi konteks historis. Sediakan ulang koneksi dan otorisasi tiap kali membuat Site baru.
+### Effort preference for your own runner
 
-**Distribusi:** template ini disiapkan privat. Tidak ada lisensi open-source yang ditetapkan. Memindahkan repo menjadi publik, menambah kolaborator, memasang lisensi, atau membagikan data adalah keputusan pemilik tersendiri.
+The optional helper in `scripts/run-preference.mjs` accepts a list of effort choices supported by your selected model and account, ordered from lowest to highest. It prefers the exact Max option when available, falls back to the highest remaining option and returns an empty object when no selector exists. Call it from your own authorized runner. The helper does not start tasks, install integrations or change account settings.
+
+```js
+import { runPreference } from './scripts/run-preference.mjs';
+const requestOptions = runPreference(['low', 'medium', 'high', 'max']);
+```
+
+Keep request options separate from report metadata. Only the runner can confirm which model and effort were used.
+
+The template is private and distributed without an open-source license. Keep the owner's repository visibility and collaborators unchanged. Each installation needs independent access to the source and its own account capabilities.

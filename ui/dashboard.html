@@ -1,4 +1,8 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>Dots Control Room</title><script>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffffff"><title>Dots Control Room</title><script>
+const languageKey='dots.control-room.language';
+let language='en';
+try{if(localStorage.getItem(languageKey)==='id')language='id'}catch{}
+document.documentElement.lang=language;
 const themeKey='dots.control-room.theme';
 const systemDark=window.matchMedia('(prefers-color-scheme: dark)');
 const validTheme=t=>t==='light'||t==='dark'||t==='system';
@@ -350,45 +354,341 @@ dialog::backdrop{background:var(--veil)}
  .debugBody .controls select{flex:1 1 100%;width:100%}
  .diagnostics #debugSummary{display:block;margin-left:20px}
 }
+.language-control{display:flex;align-items:center;gap:8px;min-width:0;color:var(--dim)}
+.language-control select{color:var(--ink)}
+/* Preserve the native select labels and keep keyboard order aligned with the controls. */
+@media(max-width:1080px){
+ .topbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px 44px;grid-template-rows:auto auto;gap:0 8px}
+ .navr{display:contents}
+ .brand{grid-area:1/1}
+ .statusline{grid-area:2/1;margin:0;font-size:var(--caption)}
+ .language-control,.theme-control{font-size:0;gap:0}
+ .language-control{grid-area:1/2/3/3}
+ .theme-control{grid-area:1/3/3/4}
+ .language-control select,.theme-control select{width:100%;padding-inline:8px;font-size:var(--small)}
+ #refresh{grid-area:1/4/3/5;padding-inline:0}
+ #refresh span{display:none}
+ #connectionDetail{grid-area:1/5/3/6}
+}
+@media(min-width:751px) and (max-width:1080px){.statusline{padding-inline-start:38px}}
+@media(max-width:600px){
+ .topbar{grid-template-columns:minmax(0,1fr) 24px 60px 44px 44px;gap:6px}
+ .brand{grid-area:1/1/2/3}
+ .brand h1{font-size:clamp(.875rem,4.25vw,1.0625rem)}
+ .language-control{grid-area:1/3/2/6}
+ .theme-control{grid-area:2/2/3/4}
+ #refresh{grid-area:2/4}
+ #connectionDetail{grid-area:2/5}
+ .language-control select,.theme-control select{padding-inline:5px}
+}
+@media(max-width:360px){
+ .topbar{grid-template-columns:minmax(0,1fr) 20px 54px 44px 44px;gap:4px}
+ .language-control select,.theme-control select{padding-inline:3px}
+}
+
+@media(max-width:700px){
+ :lang(en) .agenttable td:nth-child(4)::before{content:"Updated (local)"}
+ :lang(en) .agenttable td:nth-child(5)::before{content:"Finished (local)"}
+}
 </style></head><body>
-<header class="topbar"><div class="brand"><span class="logo" aria-hidden="true">D</span><h1>Dots Control Room</h1><span class="private">PRIVAT</span></div><div class="navr"><span id="connection" class="statusline" role="status">Menghubungkan…</span><label class="theme-control" for="theme">Tema <select id="theme"><option value="system">Sistem</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label><button id="refresh" aria-label="Cek ulang" title="Cek ulang"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-3l2 2M20 4v5h-5M20 14a8 8 0 0 1-14 3l-2-2M4 20v-5h5"></path></svg><span>Cek ulang</span></button><button id="connectionDetail" aria-haspopup="dialog" aria-label="Detail koneksi" title="Detail koneksi"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5M12 8v.3"></path></svg></button></div></header>
-<main class="shell"><div class="tabbar" role="tablist" aria-label="Tampilan Control Room"><button type="button" role="tab" id="tab-agents" aria-controls="screen-agents" aria-selected="true" tabindex="0">Agen</button><button type="button" role="tab" id="tab-work" aria-controls="screen-work" aria-selected="false" tabindex="-1">Pekerjaan</button><button type="button" role="tab" id="tab-logs" aria-controls="screen-logs" aria-selected="false" tabindex="-1">Riwayat</button></div><div class="deck"><div role="tabpanel" class="screen" id="screen-agents" aria-labelledby="tab-agents" tabindex="0"><section class="overview"><div class="view-head"><h2>Pemantauan agen</h2><div class="view-switch" role="group" aria-label="Tampilan daftar agen"><button type="button" id="viewTable" aria-pressed="true" aria-controls="agentTableView"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM3 9h18M3 15h18M9 9v11.5"></path></svg>Table</button><button type="button" id="viewKanban" aria-pressed="false" aria-controls="agentBoard"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM7.5 7.5V14M12 7.5v9M16.5 7.5v4"></path></svg>Kanban</button></div></div><div class="observation"><span id="agentHealth" role="status">Belum ada status</span><br><span id="freshness">Belum ada laporan</span><br><button type="button" id="motionToggle" aria-pressed="false" hidden>Jeda animasi</button></div></section><section class="attention" id="attention" hidden aria-label="Butuh perhatian"><p>Butuh perhatian</p><ul id="attentionItems"></ul></section><p class="notice" id="warning" hidden role="status"></p><div class="agentbox" id="agentTableView"><table class="agenttable" role="table" aria-label="Koordinator dan subagen"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Agen</th><th scope="col" role="columnheader">Tugas</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Update (lokal)</th><th scope="col" role="columnheader">Selesai (lokal)</th></tr></thead><tbody id="agents" role="rowgroup"></tbody></table><p class="empty" id="agentEmpty">Belum ada laporan agen.</p></div><div id="agentBoard" class="kanban" role="region" tabindex="0" aria-label="Kanban status agen" hidden></div></div><div role="tabpanel" class="screen" id="screen-work" aria-labelledby="tab-work" tabindex="0" hidden><section class="pane" id="manageWork" aria-label="Daftar pekerjaan">
-<div class="panehead managehead"><div><h2>Daftar pekerjaan</h2><p>Item ini dicatat manual. Menyimpan item tidak menjalankan agen.</p></div><button id="addWork" type="button">Tambah item</button></div>
-<div class="managebody"><label class="archivecheck"><input id="showArchived" type="checkbox"> Tampilkan arsip</label>
-<details id="workEditor"><summary id="workEditorTitle">Tambah item</summary><form id="workForm"><label for="workTitle">Judul</label><input id="workTitle" type="text" maxlength="100" required><label for="workNote">Catatan</label><textarea id="workNote" rows="3" maxlength="500"></textarea><label for="workState">Status</label><select id="workState"><option value="queued">Menunggu</option><option value="running">Dikerjakan</option><option value="blocked">Terhambat</option><option value="done">Selesai</option></select><div class="managedactions"><button id="saveWork" type="submit">Simpan</button><button id="cancelWork" type="button">Batal</button></div></form></details>
-<p id="workFeedback" role="status"></p><ul class="rows" id="managedWork"><li class="empty">Memuat item…</li></ul></div></section><section class="pane"><div class="panehead"><h2>Catatan pekerjaan dari agen</h2></div><ul class="rows" id="work"></ul></section></div><div role="tabpanel" class="screen" id="screen-logs" aria-labelledby="tab-logs" tabindex="0" hidden><details class="pane diagnostics" id="debugPanel">
- <summary><span>Log debug</span><span class="muted" id="debugSummary">Kejadian dan kendala</span></summary>
+<header class="topbar"><div class="brand"><span class="logo" aria-hidden="true">D</span><h1>Dots Control Room</h1><span class="private">PRIVATE</span></div><div class="navr"><span id="connection" class="statusline" role="status">Connecting…</span><label class="language-control" for="language">Language <select id="language" translate="no"><option value="en" lang="en" selected>English</option><option value="id" lang="id">Bahasa Indonesia</option></select></label><label class="theme-control" for="theme">Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button id="refresh" aria-label="Refresh" title="Refresh"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-3l2 2M20 4v5h-5M20 14a8 8 0 0 1-14 3l-2-2M4 20v-5h5"></path></svg><span>Refresh</span></button><button id="connectionDetail" aria-haspopup="dialog" aria-label="Connection details" title="Connection details"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5M12 8v.3"></path></svg></button></div></header>
+<main class="shell"><div class="tabbar" role="tablist" aria-label="Control Room views"><button type="button" role="tab" id="tab-agents" aria-controls="screen-agents" aria-selected="true" tabindex="0">Agents</button><button type="button" role="tab" id="tab-work" aria-controls="screen-work" aria-selected="false" tabindex="-1">Work</button><button type="button" role="tab" id="tab-logs" aria-controls="screen-logs" aria-selected="false" tabindex="-1">History</button></div><div class="deck"><div role="tabpanel" class="screen" id="screen-agents" aria-labelledby="tab-agents" tabindex="0"><section class="overview"><div class="view-head"><h2>Agent monitor</h2><div class="view-switch" role="group" aria-label="Agent views"><button type="button" id="viewTable" aria-pressed="true" aria-controls="agentTableView"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM3 9h18M3 15h18M9 9v11.5"></path></svg>Table</button><button type="button" id="viewKanban" aria-pressed="false" aria-controls="agentBoard"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM7.5 7.5V14M12 7.5v9M16.5 7.5v4"></path></svg>Kanban</button></div></div><div class="observation"><span id="agentHealth" role="status">No status yet</span><br><span id="freshness">No reports yet</span><br><button type="button" id="motionToggle" aria-pressed="false" hidden>Pause motion</button></div></section><section class="attention" id="attention" hidden aria-label="Needs attention"><p>Needs attention</p><ul id="attentionItems"></ul></section><p class="notice" id="warning" hidden role="status"></p><div class="agentbox" id="agentTableView"><table class="agenttable" role="table" aria-label="Coordinator and subagents"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Agents</th><th scope="col" role="columnheader">Task</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Updated (local)</th><th scope="col" role="columnheader">Finished (local)</th></tr></thead><tbody id="agents" role="rowgroup"></tbody></table><p class="empty" id="agentEmpty">No agent reports yet.</p></div><div id="agentBoard" class="kanban" role="region" tabindex="0" aria-label="Agent status board" hidden></div></div><div role="tabpanel" class="screen" id="screen-work" aria-labelledby="tab-work" tabindex="0" hidden><section class="pane" id="manageWork" aria-label="Work items">
+<div class="panehead managehead"><div><h2>Work items</h2><p>Saving a work item records it here. It does not start an agent.</p></div><button id="addWork" type="button">Add item</button></div>
+<div class="managebody"><label class="archivecheck"><input id="showArchived" type="checkbox"> Show archived</label>
+<details id="workEditor"><summary id="workEditorTitle">Add item</summary><form id="workForm"><label for="workTitle">Title</label><input id="workTitle" type="text" maxlength="100" required><label for="workNote">Notes</label><textarea id="workNote" rows="3" maxlength="500"></textarea><label for="workState">Status</label><select id="workState"><option value="queued">Waiting</option><option value="running">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select><div class="managedactions"><button id="saveWork" type="submit">Save</button><button id="cancelWork" type="button">Cancel</button></div></form></details>
+<p id="workFeedback" role="status"></p><ul class="rows" id="managedWork"><li class="empty">Loading items…</li></ul></div></section><section class="pane"><div class="panehead"><h2>Work reported by agents</h2></div><ul class="rows" id="work"></ul></section></div><div role="tabpanel" class="screen" id="screen-logs" aria-labelledby="tab-logs" tabindex="0" hidden><details class="pane diagnostics" id="debugPanel">
+ <summary><span>Debug log</span><span class="muted" id="debugSummary">Events and issues</span></summary>
  <div class="debugBody">
-  <p class="muted" id="debugHint">Status saat laporan diterima. Termasuk kiriman dari sesi terpilih dan kendala koneksi di tab ini.</p>
+  <p class="muted" id="debugHint">Status at the time of each report. Includes direct reports for the selected session and connection issues in this tab.</p>
   <div class="controls">
-   <select id="debugKind" aria-label="Filter jenis kejadian"><option value="all">Semua kejadian</option><option value="change">Perubahan status</option><option value="direct">Kiriman langsung</option><option value="issues">Kendala</option></select>
-   <select id="debugAgent" aria-label="Filter sumber kejadian"><option value="all">Semua sumber</option><option value="system">Sistem</option><option value="0">Koordinator</option><option value="1">Subagen 1</option><option value="2">Subagen 2</option><option value="3">Subagen 3</option><option value="4">Subagen 4</option><option value="5">Subagen 5</option><option value="6">Subagen 6</option></select>
+   <select id="debugKind" aria-label="Filter by event type"><option value="all">All events</option><option value="change">Status changes</option><option value="direct">Direct reports</option><option value="issues">Issues</option></select>
+   <select id="debugAgent" aria-label="Filter by event source"><option value="all">All sources</option><option value="system">System</option><option value="0">Coordinator</option><option value="1">Subagent 1</option><option value="2">Subagent 2</option><option value="3">Subagent 3</option><option value="4">Subagent 4</option><option value="5">Subagent 5</option><option value="6">Subagent 6</option></select>
    <small role="status" id="debugCount"></small>
   </div>
-  <ol class="rows" id="debugRows" aria-label="Kejadian terbaru" aria-describedby="debugHint"></ol>
-  <div class="debugMore"><button type="button" id="debugMore" hidden>Tampilkan lagi</button></div>
+  <ol class="rows" id="debugRows" aria-label="Recent events" aria-describedby="debugHint"></ol>
+  <div class="debugMore"><button type="button" id="debugMore" hidden>Show more</button></div>
  </div>
 </details>
-<section class="pane direct-pane"><div class="panehead"><h2>Kiriman langsung subagen</h2><p>Laporan yang dikirim subagen langsung ke Control Room.</p></div><div class="controls"><select id="direct-run-select" aria-label="Pilih sesi kiriman subagen" hidden></select><p id="direct-note" class="muted" role="status">Belum ada kiriman yang dimuat.</p></div><ul class="rows" id="direct-events"></ul></section><section class="pane"><div class="panehead"><h2>Laporan yang dicatat Koordinator</h2><p>Pilih laporan untuk melihat langkah agen pada saat itu.</p></div><div class="controls"><select id="slot" aria-label="Filter riwayat menurut agen"><option value="all">Semua agen</option><option value="0">Koordinator</option><option value="1">Subagen 1</option><option value="2">Subagen 2</option><option value="3">Subagen 3</option><option value="4">Subagen 4</option><option value="5">Subagen 5</option><option value="6">Subagen 6</option></select><select id="state" aria-label="Filter riwayat menurut status"><option value="all">Semua status</option><option value="running">Bekerja</option><option value="done">Selesai</option><option value="blocked">Terhambat</option><option value="queued">Menunggu</option><option value="idle">Siaga</option><option value="unknown">Belum diketahui</option></select></div><ul class="rows" id="history"></ul><p id="logmsg" class="empty" role="status">Memuat riwayat…</p><div class="history-footer"><small id="logcount">—</small><button id="older" class="linklike" hidden>Muat lebih lama</button></div><details class="optchart"><summary>Grafik delapan laporan terakhir</summary><p class="muted">Setiap baris mewakili satu laporan. Kuning menunjukkan agen bekerja dan hijau menunjukkan agen selesai. Angka di kanan menunjukkan jumlah bekerja dan selesai secara berurutan.</p><div class="plot" id="plot"></div></details></section><p class="schemafoot"><a href="/api/schema" target="_blank" rel="noopener noreferrer">Skema JSON untuk integrasi</a></p></div></div></main>
-<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"><div class="sheethead"><h2 id="sheetTitle">Detail</h2><button type="button" id="closeSheet" aria-label="Tutup detail" aria-keyshortcuts="Escape" autofocus>×</button></div><div class="sheetbody" id="sheetBody"></div></dialog>
-<dialog class="compact-dialog" id="archiveDialog" aria-labelledby="archiveTitle" aria-describedby="archiveMessage"><h2 id="archiveTitle">Arsipkan item?</h2><p id="archiveMessage"></p><div class="managedactions"><button type="button" id="cancelArchive" autofocus>Batal</button><button type="button" id="confirmArchive">Arsipkan</button></div></dialog>
-<script>
-const el=id=>document.getElementById(id), labels={running:'Bekerja',idle:'Siaga',done:'Selesai',blocked:'Terhambat',queued:'Menunggu',unknown:'Belum diketahui',error:'Gagal'}, fmt=new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'medium'});
+<section class="pane direct-pane"><div class="panehead"><h2>Direct reports from subagents</h2><p>Reports sent directly to the Control Room by subagents.</p></div><div class="controls"><select id="direct-run-select" aria-label="Select a reporting session" hidden></select><p id="direct-note" class="muted" role="status">No direct reports loaded yet.</p></div><ul class="rows" id="direct-events"></ul></section><section class="pane"><div class="panehead"><h2>Coordinator reports</h2><p>Select a report to see agent activity at that time.</p></div><div class="controls"><select id="slot" aria-label="Filter history by agent"><option value="all">All agents</option><option value="0">Coordinator</option><option value="1">Subagent 1</option><option value="2">Subagent 2</option><option value="3">Subagent 3</option><option value="4">Subagent 4</option><option value="5">Subagent 5</option><option value="6">Subagent 6</option></select><select id="state" aria-label="Filter history by status"><option value="all">All statuses</option><option value="running">Working</option><option value="done">Done</option><option value="blocked">Blocked</option><option value="queued">Waiting</option><option value="idle">Idle</option><option value="unknown">Unknown</option></select></div><ul class="rows" id="history"></ul><p id="logmsg" class="empty" role="status">Loading history…</p><div class="history-footer"><small id="logcount">—</small><button id="older" class="linklike" hidden>Load older reports</button></div><details class="optchart"><summary>Last eight reports</summary><p class="muted">Each row represents one report. The counts on the right show working agents (yellow) followed by finished agents (green).</p><div class="plot" id="plot"></div></details></section><p class="schemafoot"><a href="/api/schema" target="_blank" rel="noopener noreferrer">Integration JSON schema</a></p></div></div></main>
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"><div class="sheethead"><h2 id="sheetTitle">Details</h2><button type="button" id="closeSheet" aria-label="Close details" aria-keyshortcuts="Escape" autofocus>×</button></div><div class="sheetbody" id="sheetBody"></div></dialog>
+<dialog class="compact-dialog" id="archiveDialog" aria-labelledby="archiveTitle" aria-describedby="archiveMessage"><h2 id="archiveTitle">Archive item?</h2><p id="archiveMessage"></p><div class="managedactions"><button type="button" id="cancelArchive" autofocus>Cancel</button><button type="button" id="confirmArchive">Archive</button></div></dialog>
+<script>// UI copy belongs to the client. Never translate report content, titles, notes, or metadata supplied by an agent.
+const translations = {
+ "PRIVAT": "PRIVATE",
+ "Menghubungkan…": "Connecting…",
+ "Bahasa": "Language",
+ "Tema": "Theme",
+ "Sistem": "System",
+ "Terang": "Light",
+ "Gelap": "Dark",
+ "Cek ulang": "Refresh",
+ "Detail koneksi": "Connection details",
+ "Tampilan Control Room": "Control Room views",
+ "Agen": "Agents",
+ "Pekerjaan": "Work",
+ "Riwayat": "History",
+ "Pemantauan agen": "Agent monitor",
+ "Tampilan daftar agen": "Agent views",
+ "Belum ada status": "No status yet",
+ "Belum ada laporan": "No reports yet",
+ "Jeda animasi": "Pause motion",
+ "Butuh perhatian": "Needs attention",
+ "Tugas": "Task",
+ "Belum ada laporan agen.": "No agent reports yet.",
+ "Kanban status agen": "Agent status board",
+ "Daftar pekerjaan": "Work items",
+ "Item ini dicatat manual. Menyimpan item tidak menjalankan agen.": "Saving a work item records it here. It does not start an agent.",
+ "Tambah item": "Add item",
+ "Tampilkan arsip": "Show archived",
+ "Judul": "Title",
+ "Catatan": "Notes",
+ "Menunggu": "Waiting",
+ "Dikerjakan": "In progress",
+ "Terhambat": "Blocked",
+ "Selesai": "Done",
+ "Simpan": "Save",
+ "Batal": "Cancel",
+ "Memuat item…": "Loading items…",
+ "Catatan pekerjaan dari agen": "Work reported by agents",
+ "Log debug": "Debug log",
+ "Kejadian dan kendala": "Events and issues",
+ "Status saat laporan diterima. Termasuk kiriman dari sesi terpilih dan kendala koneksi di tab ini.": "Status at the time of each report. Includes direct reports for the selected session and connection issues in this tab.",
+ "Filter jenis kejadian": "Filter by event type",
+ "Semua kejadian": "All events",
+ "Perubahan status": "Status changes",
+ "Kiriman langsung": "Direct reports",
+ "Kendala": "Issues",
+ "Filter sumber kejadian": "Filter by event source",
+ "Semua sumber": "All sources",
+ "Kejadian terbaru": "Recent events",
+ "Tampilkan lagi": "Show more",
+ "Kiriman langsung subagen": "Direct reports from subagents",
+ "Laporan yang dikirim subagen langsung ke Control Room.": "Reports sent directly to the Control Room by subagents.",
+ "Pilih sesi kiriman subagen": "Select a reporting session",
+ "Belum ada kiriman yang dimuat.": "No direct reports loaded yet.",
+ "Pilih laporan untuk melihat langkah agen pada saat itu.": "Select a report to see agent activity at that time.",
+ "Filter riwayat menurut agen": "Filter history by agent",
+ "Semua agen": "All agents",
+ "Filter riwayat menurut status": "Filter history by status",
+ "Semua status": "All statuses",
+ "Bekerja": "Working",
+ "Siaga": "Idle",
+ "Belum diketahui": "Unknown",
+ "Memuat riwayat…": "Loading history…",
+ "Muat lebih lama": "Load older reports",
+ "Grafik delapan laporan terakhir": "Last eight reports",
+ "Setiap baris mewakili satu laporan. Kuning menunjukkan agen bekerja dan hijau menunjukkan agen selesai. Angka di kanan menunjukkan jumlah bekerja dan selesai secara berurutan.": "Each row represents one report. The counts on the right show working agents (yellow) followed by finished agents (green).",
+ "Skema JSON untuk integrasi": "Integration JSON schema",
+ "Detail": "Details",
+ "Tutup detail": "Close details",
+ "Arsipkan item?": "Archive item?",
+ "Arsipkan": "Archive",
+ " bekerja, ": " working, ",
+ " belum diketahui": " unknown",
+ " dari ": " of ",
+ " dtk": "s",
+ " hari": "d",
+ " jam": "h",
+ " kejadian": " events",
+ " lalu": " ago",
+ " laporan ditampilkan": " reports shown",
+ " mnt": "min",
+ " pekerjaan": " work items",
+ " selesai dari enam": " done out of six",
+ " subagen bekerja": " subagents working",
+ " / 6 subagen bekerja · ": " of 6 subagents working · ",
+ " · Ditugaskan ": " · Assigned ",
+ " · Selesai ": " · Finished ",
+ " · Teramati ": " · Observed ",
+ "Agen dilaporkan bekerja, tapi langkah aktif belum dilaporkan.": "The agent reported working but has not identified the active step.",
+ "Akses dibatasi": "Access restricted",
+ "Akses ke riwayat perlu dikonfirmasi.": "Sign in to access history.",
+ "Akses perlu dikonfirmasi": "Sign-in required",
+ "Akses perlu dikonfirmasi.": "Sign-in required.",
+ "Akses perlu dikonfirmasi. Masuk dengan akun yang memiliki akses, lalu muat ulang halaman.": "Sign in with an authorized account, then reload this page.",
+ "Aktif": "Active",
+ "Arsipkan ": "Archive ",
+ "Belum ada arsip.": "No archived items.",
+ "Belum ada catatan yang dikirim langsung oleh agen.": "No direct reports from agents yet.",
+ "Belum ada item. Pilih Tambah item.": "No work items yet. Select Add item to start.",
+ "Belum ada kejadian yang cocok.": "No matching events.",
+ "Belum ada keterangan": "No notes",
+ "Belum ada langkah kerja yang dilaporkan.": "No steps reported yet.",
+ "Belum ada laporan pekerjaan.": "No work reported yet.",
+ "Belum ada pengamatan untuk grafik.": "No reports to chart yet.",
+ "Belum ada riwayat yang tercatat.": "No history yet.",
+ "Belum ada tugas selesai yang tercatat.": "No completed tasks reported.",
+ "Belum diketahui · terakhir ": "Unknown · last reported as ",
+ "Belum dilaporkan": "Not reported",
+ "Belum mulai dilaporkan": "Awaiting a start report",
+ "Belum tercatat": "Not recorded",
+ "Berikut: ": "Next: ",
+ "Berikutnya": "Next step",
+ "Berikutnya: ": "Next step: ",
+ "Catatan ": "Report from ",
+ "Cek berkala": "Polling",
+ "Cek detail agen": "View agent details",
+ "Daftar item belum bisa dimuat.": "Unable to load work items.",
+ "Daftar telah mencapai batas penyimpanan.": "The storage limit for work items has been reached.",
+ "Daftar tugas belum bisa dimuat. Status terkini belum diketahui.": "Unable to load assignments. Current status is unknown.",
+ "Daftar tugas subagen": "Subagent assignments",
+ "Data belum bisa dimuat.": "Unable to load data.",
+ "Data belum tersimpan.": "Changes could not be saved.",
+ "Detail pekerjaan": "Work details",
+ "Dikirim langsung ke situs": "Sent directly to this site",
+ "Diterima": "Received",
+ "Effort belum dilaporkan": "Effort not reported",
+ "Format respons tidak valid": "Invalid response format",
+ "Format respons tidak valid.": "Invalid response format.",
+ "Gagal": "Failed",
+ "Gagal terhubung": "Connection failed",
+ "Hanya data yang dicantumkan agen dalam laporan terakhir.": "Only metadata from the latest agent reports is shown.",
+ "Hasil atau progres": "Result or progress",
+ "ID korelasi · ": "Correlation ID · ",
+ "ID sesi · ": "Session ID · ",
+ "Ini langkah dari laporan terakhir. Status terkini belum diketahui.": "These steps come from the last report. Current status is unknown.",
+ "Isi catatan": "Report details",
+ "Item berubah di tab lain. Buka ulang item sebelum menyimpan.": "Another tab changed this item. Reopen it before saving.",
+ "Item diarsipkan. Bisa dipulihkan dari Tampilkan arsip.": "Item archived. Select Show archived to restore it.",
+ "Item dipulihkan.": "Item restored.",
+ "Item tersimpan.": "Item saved.",
+ "Jam selesai belum tercatat": "No finish time recorded",
+ "Jejak kerja": "Task steps",
+ "Judul, catatan, atau status tidak valid.": "Invalid title, notes or status.",
+ "Kiriman langsung #": "Direct report #",
+ "Kiriman subagen dari 20 sesi terbaru.": "Subagent reports from the last 20 sessions.",
+ "Koneksi": "Connection",
+ "Koneksi & sumber": "Connection & sources",
+ "Koneksi langsung": "Live connection",
+ "Koneksi terputus": "Disconnected",
+ "Koneksi terputus.": "Connection lost.",
+ "Koneksi terputus. Yang tampil adalah laporan terakhir.": "Connection lost. Showing the last report.",
+ "Koordinator": "Coordinator",
+ "Langkah berikut": "Next step",
+ "Lanjutkan animasi": "Resume motion",
+ "Laporan ": "Report ",
+ "Laporan agen": "Agent report",
+ "Laporan belum bisa dimuat.": "Unable to load this report.",
+ "Laporan terakhir": "Last report",
+ "Laporan terakhir ": "Last report ",
+ "Laporan terakhir sudah lebih dari 2 menit.": "The last report is over 2 minutes old.",
+ "Log kiriman belum bisa dimuat.": "Unable to load direct reports.",
+ "MCP digunakan": "MCP used",
+ "MCP digunakan · ": "MCP used · ",
+ "MCP tersedia": "MCP available",
+ "MCP tersedia · ": "MCP available · ",
+ "Masuk dengan akun yang memiliki akses.": "Sign in with an authorized account.",
+ "Memuat kiriman agen": "Load agent reports",
+ "Memuat kiriman…": "Loading direct reports…",
+ "Memuat penugasan…": "Loading assignments…",
+ "Memuat riwayat": "Load history",
+ "Memuat status": "Load status",
+ "Memulihkan…": "Restoring…",
+ "Mengarsipkan…": "Archiving…",
+ "Menunggu / siaga": "Waiting / idle",
+ "Menyimpan…": "Saving…",
+ "Mode cek berkala": "Polling",
+ "Model belum dilaporkan · ": "Model not reported · ",
+ "Mulai": "Started",
+ "Pekerjaan ini tidak ada di laporan terbaru. Lihat Riwayat untuk catatan sebelumnya.": "This item is missing from the latest report. See History for earlier records.",
+ "Penugasan langsung": "Direct assignments",
+ "Perubahan belum terkonfirmasi.": "The change could not be confirmed.",
+ "Pulihkan": "Restore",
+ "Pulihkan ": "Restore ",
+ "Rincian disamarkan": "Details redacted",
+ "Riwayat tidak bisa dimuat. Coba cek ulang.": "Unable to load history. Try refreshing.",
+ "Sebagian laporan belum bisa dimuat.": "Some reports could not be loaded.",
+ "Sedang bekerja": "Working",
+ "Sedang dikerjakan": "Working",
+ "Selesai ": "Finished ",
+ "Selesai teramati": "Observed finish",
+ "Selesai teramati ": "Observed finish ",
+ "Sesi ini belum menerima kiriman langsung.": "No direct reports for this session yet.",
+ "Simpan atau batalkan draf yang sedang diedit dulu.": "Save or cancel the current draft first.",
+ "Sinkronisasi pekerjaan": "Sync work",
+ "Status belum diketahui": "Status unknown",
+ "Status berubah dari ": "Status changed from ",
+ "Status langkah saat laporan ini dikirim, bukan kondisi sekarang.": "Step status when this report was sent. Current activity may differ.",
+ "Subagen ": "Subagent ",
+ "Subagen bekerja": "Working subagents",
+ "Sumber": "Source",
+ "Sumber laporan tidak bisa dijangkau. Pilih Cek ulang untuk mencoba lagi.": "The reporting service is unreachable. Select Refresh to retry.",
+ "Terakhir: ": "Last: ",
+ "Teramati ": "Observed ",
+ "Terputus": "Disconnected",
+ "Tidak ada agen.": "No agents.",
+ "Tidak ada catatan yang cocok dengan filter ini.": "No reports match these filters.",
+ "Tidak ada laporan sebelum sesi berakhir.": "No report arrived before this session ended.",
+ "Tidak ada penugasan aktif tanpa laporan mulai.": "All active assignments have a start report.",
+ "Tidak ada tugas aktif yang terkonfirmasi.": "No confirmed active tasks.",
+ "Update ": "Updated ",
+ "Waktu laporan": "Report time",
+ "diterima ": "received ",
+ "terakhir ": "last ",
+ "” akan dipindahkan ke arsip. Anda bisa memulihkannya dari Tampilkan arsip.": "” will be archived. Select Show archived to restore it.",
+ "Preferensi effort": "Preferred effort",
+ "Max jika tersedia": "Max when available",
+ "Subagen 1": "Subagent 1",
+ "Subagen 2": "Subagent 2",
+ "Subagen 3": "Subagent 3",
+ "Subagen 4": "Subagent 4",
+ "Subagen 5": "Subagent 5",
+ "Subagen 6": "Subagent 6",
+ "Koordinator dan subagen": "Coordinator and subagents",
+ "Laporan yang dicatat koordinator": "Coordinator reports",
+ "Update (lokal)": "Updated (local)",
+ "Selesai (lokal)": "Finished (local)",
+ " lokal": " local",
+ " lokal · ": " local · ",
+ "Waktu penerimaan laporan dalam waktu lokal.": "Report times are shown in your local time.",
+ " (koordinator)": " (coordinator)"
+};
+const localize = key => language==='en' && Object.hasOwn(translations,key) ? translations[key] : key;
+const originalKey = Object.fromEntries(Object.entries(translations).map(([id,en])=>[en,id]));
+const fixedLabel = text => localize(Object.hasOwn(originalKey,text)?originalKey[text]:text);
+const languageControl=document.getElementById('language');
+const staticLabels=[];
+function rememberLabel(node,key,value){
+ const trimmed=value.trim(),id=originalKey[trimmed];
+ if(typeof id==='string')staticLabels.push(()=>{const text=value.replace(trimmed,localize(id));if(key)node.setAttribute(key,text);else node.nodeValue=text;});
+}
+// Capture only nodes in the original markup. The first data request runs later.
+if(document.createTreeWalker){
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ let node;
+ while((node=walker.nextNode()))if(node.parentNode.nodeName!=='SCRIPT')rememberLabel(node,null,node.nodeValue);
+ for(const element of document.querySelectorAll('[title],[aria-label]')){
+  for(const name of ['title','aria-label'])if(element.hasAttribute(name))rememberLabel(element,name,element.getAttribute(name));
+ }
+}
+function applyLabels(){
+ document.documentElement.lang=language;
+ languageControl.value=language;
+ for(const update of staticLabels)update();
+}
+applyLabels();
+const localDate=options=>new Intl.DateTimeFormat(language==='en'?'en-GB':'id-ID',{...options});
+const localizedStates=()=>({running:localize('Bekerja'),idle:localize('Siaga'),done:localize('Selesai'),blocked:localize('Terhambat'),queued:localize('Menunggu'),unknown:localize('Belum diketahui'),error:localize('Gagal')});
+const el=id=>document.getElementById(id);
+let labels=localizedStates(),fmt=localDate({dateStyle:'medium',timeStyle:'medium',hourCycle:'h23'}),
+    timeOnly=localDate({hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}),debugDate=localDate({dateStyle:'medium'});
+
+
 let nextStream=0;let last=null, fail=false, busy=false, stream=null, connected=false, heard=false, denied=false, renderKey='', logs=new Map(), cursor=null, historyBusy=false, historyAgain=false, historyInitial=false, historyError=false, opener=null;
-function stamp(t){return fmt.format(new Date(t))+' lokal'}
-const timeOnly=new Intl.DateTimeFormat('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
-function chart(){const p=el('plot');p.replaceChildren();const rows=denied?[]:[...logs.values()].sort((a,b)=>a.observed_at.localeCompare(b.observed_at)).slice(-8);if(!rows.length){p.append(create('p','Belum ada pengamatan untuk grafik.','muted'));return}for(const it of rows){const n=it.agents.filter(a=>a.state==='running').length,d=it.agents.filter(a=>a.state==='done').length,row=create('div',undefined,'plotrow'),t=create('time',timeOnly.format(new Date(it.observed_at))),bar=create('div',undefined,'bar');t.dateTime=it.observed_at;bar.setAttribute('role','img');bar.setAttribute('aria-label',n+' bekerja, '+d+' selesai dari enam');for(const [count,css] of [[n,'running'],[d,'done']]){const part=create('span',undefined,css);part.style.setProperty('--qty',count);bar.append(part)}row.append(t,bar,create('span',n+' / '+d));p.append(row)}}
+function stamp(t){return fmt.format(new Date(t))+localize(' lokal')}
+
+function chart(){const p=el('plot');p.replaceChildren();const rows=denied?[]:[...logs.values()].sort((a,b)=>a.observed_at.localeCompare(b.observed_at)).slice(-8);if(!rows.length){p.append(create('p',localize('Belum ada pengamatan untuk grafik.'),'muted'));return}for(const it of rows){const n=it.agents.filter(a=>a.state==='running').length,d=it.agents.filter(a=>a.state==='done').length,row=create('div',undefined,'plotrow'),t=create('time',timeOnly.format(new Date(it.observed_at))),bar=create('div',undefined,'bar');t.dateTime=it.observed_at;bar.setAttribute('role','img');bar.setAttribute('aria-label',n+localize(' bekerja, ')+d+localize(' selesai dari enam'));for(const [count,css] of [[n,'running'],[d,'done']]){const part=create('span',undefined,css);part.style.setProperty('--qty',count);bar.append(part)}row.append(t,bar,create('span',n+' / '+d));p.append(row)}}
 
 
 function create(tag,s,cls){const x=document.createElement(tag);if(s!==undefined)x.textContent=s;if(cls)x.className=cls;return x}
-function pill(s,old){return create('span',(old?'Terakhir: ':'')+(labels[s]||labels.unknown),'tag '+(old?'stale':s))}
+function pill(s,old){return create('span',(old?localize('Terakhir: '):'')+(labels[s]||labels.unknown),'tag '+(old?'stale':s))}
 function row(name,detail,state,stale,open){const li=create('li'),b=create('button',undefined,'rowbtn'),x=create('span');b.type='button';b.setAttribute('aria-haspopup','dialog');x.append(create('strong',name));b.dataset.detailName=name;if(detail)x.append(create('small',detail));b.append(x,pill(state,stale));b.addEventListener('click',()=>open(b));li.append(b);return li}
 function detail(title,kv,extra,origin,trace,taskSlot){if(denied&&origin!==el('connectionDetail'))return;opener=origin;
 if(origin&&!origin.dataset.trigger){const group=origin.closest('ul[id]')?.id;const name=origin.querySelector('strong')?.textContent;if(group&&name)origin.dataset.trigger=group+':'+name;}
 el('sheetTitle').textContent=title;const d=create('dl');for(const [k,v] of kv){const g=create('div'),val=create('dd',v);
- const state=(k==='Status'||k==='Koordinator')&&Object.keys(labels).find(s=>labels[s]===v);
+ const state=(k==='Status'||k===localize('Koordinator'))&&Object.keys(labels).find(s=>labels[s]===v);
  if(state)val.replaceChildren(pill(state,false));
- g.append(create('dt',k),val);d.append(g)}const body=el('sheetBody');const panel=taskSlot?agentTaskPanel(taskSlot):null;body.replaceChildren(d);if(trace?.groups){for(const g of trace.groups){const dbox=create('details',undefined,'archived-trace');dbox.open=trace.groups.length===1;dbox.append(create('summary',g.title));renderTrace(dbox,{archived:true,steps:g.steps});body.append(dbox)}}else if(trace)renderTrace(body,trace);if(panel)body.append(panel);if(extra.length){body.append(create('h3','Isi catatan'));const u=create('ul');for(const v of extra)u.append(create('li',v));body.append(u)}if(!sheet.open){sheet.dataset.compact=String(origin===el('connectionDetail'));sheet.showModal();sheet.scrollTop=0;body.scrollTop=0;moveSheet(false)}}
+ g.append(create('dt',k),val);d.append(g)}const body=el('sheetBody');const panel=taskSlot?agentTaskPanel(taskSlot):null;body.replaceChildren(d);if(trace?.groups){for(const g of trace.groups){const dbox=create('details',undefined,'archived-trace');dbox.open=trace.groups.length===1;dbox.append(create('summary',g.title));renderTrace(dbox,{archived:true,steps:g.steps});body.append(dbox)}}else if(trace)renderTrace(body,trace);if(panel)body.append(panel);if(extra.length){body.append(create('h3',localize('Isi catatan')));const u=create('ul');for(const v of extra)u.append(create('li',v));body.append(u)}if(!sheet.open){sheet.dataset.compact=String(origin===el('connectionDetail'));sheet.showModal();sheet.scrollTop=0;body.scrollTop=0;moveSheet(false)}}
 const tabs=Array.from(document.querySelectorAll('[role=tab]'));
 function selectTab(tab,focus=false){
  for(const b of tabs){const active=b===tab;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;el(b.getAttribute('aria-controls')).hidden=!active;}
@@ -398,12 +698,12 @@ bindSwitch(tabs,selectTab);
 
 function renderTrace(body,trace){
  const section=create('section',undefined,'worktrace');
- section.setAttribute('aria-label','Jejak kerja');
- section.append(create('h3','Jejak kerja'));
- const steps=(trace.steps||[]).filter(s=>!/^MCP (digunakan|tersedia)$/i.test(s.label)), active=trace.working&&!trace.archived?steps.filter(s=>s.state==='running'):[];
- if(trace.archived)section.append(create('p','Status langkah saat laporan ini dikirim, bukan kondisi sekarang.'));
- else if(trace.stale)section.append(create('p','Ini langkah dari laporan terakhir. Status terkini belum diketahui.'));
- if(!steps.length){section.append(create('p',trace.working?'Agen dilaporkan bekerja, tapi langkah aktif belum dilaporkan.':'Belum ada langkah kerja yang dilaporkan.'));body.append(section);return}
+ section.setAttribute('aria-label',localize('Jejak kerja'));
+ section.append(create('h3',localize('Jejak kerja')));
+ const steps=(trace.steps||[]).filter(s=>!/^MCP (digunakan|tersedia|used|available)$/i.test(s.label)), active=trace.working&&!trace.archived?steps.filter(s=>s.state==='running'):[];
+ if(trace.archived)section.append(create('p',localize('Status langkah saat laporan ini dikirim, bukan kondisi sekarang.')));
+ else if(trace.stale)section.append(create('p',localize('Ini langkah dari laporan terakhir. Status terkini belum diketahui.')));
+ if(!steps.length){section.append(create('p',trace.working?localize('Agen dilaporkan bekerja, tapi langkah aktif belum dilaporkan.'):localize('Belum ada langkah kerja yang dilaporkan.')));body.append(section);return}
  const list=create('ol',undefined,'steps');list.setAttribute('role','list');
  for(const s of steps){
    const li=create('li'),meta=create('div',undefined,'stepmeta');
@@ -411,7 +711,7 @@ function renderTrace(body,trace){
    li.append(create('strong',s.label));
    meta.append(pill(s.state,trace.stale||(!trace.working&&s.state==='running')));
    if(s.at){const time=create('time',stamp(s.at));time.dateTime=s.at;meta.append(time)}
-   li.append(meta);if(s.result)li.append(create('p',/^MCP\b/i.test(s.label)?'Rincian disamarkan':s.result));list.append(li);
+   li.append(meta);if(s.result)li.append(create('p',/^MCP\b/i.test(s.label)?localize('Rincian disamarkan'):s.result));list.append(li);
  }
  section.append(list);body.append(section);
 }
@@ -460,7 +760,7 @@ function restoreTrigger(origin,fallback){
 function resetSheet(){
  opener=null;taskPanel=null;closingSheet=false;finishMotion();
  if(sheet.open)sheet.close();
- el('sheetTitle').textContent='Detail';el('sheetBody').replaceChildren();
+ el('sheetTitle').textContent=localize('Detail');el('sheetBody').replaceChildren();
 }
 reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)finishMotion()});
 bindDismiss(sheet,()=>moveSheet(true));
@@ -481,47 +781,47 @@ window.addEventListener('storage',e=>{if(e.key!==themeKey)return;theme=validThem
 const statusRows=new Map();
 const motion=el('motionToggle');
 let pauseMotion=false;try{pauseMotion=localStorage.getItem('dots.control-room.pause-motion')==='1'}catch{}
-function applyMotion(){if(pauseMotion)finishMotion();document.documentElement.dataset.pauseMotion=String(pauseMotion);motion.setAttribute('aria-pressed',String(pauseMotion));motion.textContent=pauseMotion?'Lanjutkan animasi':'Jeda animasi'}
+function applyMotion(){if(pauseMotion)finishMotion();document.documentElement.dataset.pauseMotion=String(pauseMotion);motion.setAttribute('aria-pressed',String(pauseMotion));motion.textContent=pauseMotion?localize('Lanjutkan animasi'):localize('Jeda animasi')}
 motion.addEventListener('click',()=>{pauseMotion=!pauseMotion;applyMotion();try{localStorage.setItem('dots.control-room.pause-motion',pauseMotion?'1':'0')}catch{}});
 applyMotion();
 const dash='—';
 function shortTime(t){return t?timeOnly.format(new Date(t)):dash}
-function doneTime(r={}){return r.completed_at?shortTime(r.completed_at):r.completion_observed_at?'Teramati '+shortTime(r.completion_observed_at):dash}
+function doneTime(r={}){return r.completed_at?shortTime(r.completed_at):r.completion_observed_at?localize('Teramati ')+shortTime(r.completion_observed_at):dash}
 // Only report fields accepted by the v2 Worker are used. Never infer usage from a connected app.
-const unreported='Belum dilaporkan';
-const mcpNames=new Map(['GitHub','GitLab','Sites','Library','Cloudflare','Vercel','Figma','Canva','Slack','Linear','Notion','Asana','Jira','Trello','ClickUp','Gmail','Google Drive','Google Calendar','Microsoft Teams','Sentry','Context7','Playwright','PostHog','Supabase','Convex','Stripe','Firecrawl','Composio','MSO'].map(name=>[name.toLowerCase(),name]));
-const modelName=/^(?:gpt-?\d{1,2}(?:\.\d{1,2})?(?:[ -](?:astra|codex|mini|nano|pro|turbo))?(?:[ -](?:mini|pro))?|gpt-4o(?:[ -]mini)?|o[1-9](?:-mini|-pro)?|claude[ -](?:opus|sonnet|haiku)[ -]\d(?:[.-]\d)?|gemini[ -]\d(?:\.\d)?[ -](?:flash|pro))$/i;
+let unreported=localize('Belum dilaporkan');
+const mcpNames=new Map(['GitHub','GitLab','Sites','Library','Cloudflare','Vercel','Figma','Canva','Slack','Linear','Notion','Asana','Jira','Trello','ClickUp','Gmail','Google Drive','Google Calendar','Microsoft Teams','Sentry','Context7','Playwright','PostHog','Supabase','Convex','Stripe','Firecrawl','Composio'].map(name=>[name.toLowerCase(),name]));
+const modelName=/^(?:astra[ -]\d{1,2}(?:\.\d{1,2})?|gpt-?\d{1,2}(?:\.\d{1,2})?(?:[ -](?:astra|codex|mini|nano|pro|turbo))?(?:[ -](?:mini|pro))?|gpt-4o(?:[ -]mini)?|o[1-9](?:-mini|-pro)?|claude[ -](?:opus|sonnet|haiku)[ -]\d(?:[.-]\d)?|gemini[ -]\d(?:\.\d)?[ -](?:flash|pro))$/i;
 const reportedEfforts=new Set(['low','medium','high','xhigh','max','ultra','persistent']);
 function reportMeta(r){
  const meta={model:unreported,effort:unreported,used:unreported,available:unreported};
  if(!r||typeof r!=='object')return meta;
  if(typeof r.model==='string'&&r.model.length<=45&&modelName.test(r.model)&&r.model===r.model.trim())meta.model=r.model;
  if(reportedEfforts.has(r.reasoning_effort))meta.effort=r.reasoning_effort;
- for(const label of ['MCP digunakan','MCP tersedia']){
+ for(const [field,namesForField] of [['used',['MCP digunakan','MCP used']],['available',['MCP tersedia','MCP available']]]){
   const found=new Set();
   for(const step of Array.isArray(r.steps)?r.steps.slice(0,6):[]){
-   if(step?.state!=='done'||step.label!==label||typeof step.result!=='string'||step.result.length>100)continue;
+   if(step?.state!=='done'||!namesForField.includes(step.label)||typeof step.result!=='string'||step.result.length>100)continue;
    const names=step.result.split(',').map(x=>mcpNames.get(x.trim().toLowerCase()));
    if(names.length>8||names.some(x=>!x))continue;
    for(const name of names)found.add(name);
   }
-  if(found.size)meta[label==='MCP digunakan'?'used':'available']=[...found].join(', ');
+  if(found.size)meta[field]=[...found].join(', ');
  }
  return meta;
 }
 function modelLine(meta){
- if(meta.model===unreported)return meta.effort===unreported?unreported:'Model belum dilaporkan · '+meta.effort;
- return meta.model+' · '+(meta.effort===unreported?'Effort belum dilaporkan':meta.effort);
+ if(meta.model===unreported)return meta.effort===unreported?unreported:localize('Model belum dilaporkan · ')+meta.effort;
+ return meta.model+' · '+(meta.effort===unreported?localize('Effort belum dilaporkan'):meta.effort);
 }
 function detailMeta(r){
  const m=reportMeta(r);
- return [['Model / effort',modelLine(m)],['MCP digunakan',m.used],['MCP tersedia',m.available]];
+ return [['Model / effort',modelLine(m)],[localize('MCP digunakan'),m.used],[localize('MCP tersedia'),m.available]];
 }
 function metaNote(r){
  const m=reportMeta(r),parts=[];
  if(m.model!==unreported||m.effort!==unreported)parts.push(modelLine(m));
- if(m.used!==unreported)parts.push('MCP digunakan · '+m.used);
- if(m.available!==unreported)parts.push('MCP tersedia · '+m.available);
+ if(m.used!==unreported)parts.push(localize('MCP digunakan · ')+m.used);
+ if(m.available!==unreported)parts.push(localize('MCP tersedia · ')+m.available);
  return parts.join('  /  ');
 }
 // Error buffer is memory-only. Only operation classes, fixed labels, codes and UUIDs enter it.
@@ -546,7 +846,7 @@ function resetDebug(){
  debugPanel.open=false;debugPanel.hidden=true;
  el('debugAgent').value='all';el('debugKind').value='all';
  debugRows.replaceChildren();el('debugMore').hidden=true;
- el('debugCount').textContent='';el('debugSummary').textContent='Kejadian dan kendala';
+ el('debugCount').textContent='';el('debugSummary').textContent=localize('Kejadian dan kendala');
 }
 function sessionDebug(run,events){
  const id=correlation(run.id);
@@ -555,7 +855,7 @@ function sessionDebug(run,events){
  for(const x of events){
   if(x.source!=='agent_direct'||!Number.isInteger(x.slot)||x.slot<1||x.slot>6||!Number.isInteger(x.seq)||x.seq<1||x.seq>12||!['done','running','blocked'].includes(x.state))continue;
   const at=Date.parse(x.received_at);if(!Number.isFinite(at))continue;
-  directDebug.push({at,slot:x.slot,action:'Kiriman langsung #'+x.seq,state:x.state,id,direct:true,meta:metaNote(x.report)});
+  directDebug.push({at,slot:x.slot,action:localize('Kiriman langsung #')+x.seq,state:x.state,id,direct:true,meta:metaNote(x.report)});
  }
  drawDebug();
 }
@@ -569,7 +869,7 @@ function debugEvents(){
    if(!Number.isInteger(it.slot)||it.slot<0||it.slot>6)continue;
    const state=Object.hasOwn(labels,it.state)&&it.state!=='error'?it.state:'unknown';
    const previous=before.get(it.slot),change=!!previous&&previous!==state;
-   rows.push({at,slot:it.slot,action:change?'Status berubah dari '+labels[previous]:'Laporan agen',state,change,meta:metaNote(it.report)});
+   rows.push({at,slot:it.slot,action:change?localize('Status berubah dari ')+labels[previous]:localize('Laporan agen'),state,change,meta:metaNote(it.report)});
    before.set(it.slot,state);
   }
  }
@@ -586,36 +886,36 @@ function drawDebug(){
  debugKey=key;
  const nodes=[];
  for(const event of visible){
-  const item=create('li',undefined,'debugRow'),date=new Date(event.at),when=create('time',shortTime(date)+' lokal');
+  const item=create('li',undefined,'debugRow'),date=new Date(event.at),when=create('time',shortTime(date)+localize(' lokal'));
   when.dateTime=date.toISOString();
   when.append(create('small',debugDate.format(date)));
-  const source=event.slot==='system'?'Sistem':event.slot?'Subagen '+event.slot:'Koordinator';
-  const info=create('div',event.action,'eventBody');
-  if(event.error)info.append(create('small',event.error,'eventError'));
+  const source=event.slot==='system'?localize('Sistem'):event.slot?localize('Subagen ')+event.slot:localize('Koordinator');
+  const info=create('div',event.slot==='system'?localize(event.action):event.action,'eventBody');
+  if(event.error)info.append(create('small',localize(event.error),'eventError'));
   if(event.meta)info.append(create('small',event.meta));
-  if(event.id)info.append(create('small',(event.direct?'ID sesi · ':'ID korelasi · ')+event.id,'traceId'));
+  if(event.id)info.append(create('small',(event.direct?localize('ID sesi · '):localize('ID korelasi · '))+event.id,'traceId'));
   item.append(when,create('strong',source),info,pill(event.state,false));nodes.push(item);
  }
- if(!nodes.length)nodes.push(create('li','Belum ada kejadian yang cocok.','empty'));
+ if(!nodes.length)nodes.push(create('li',localize('Belum ada kejadian yang cocok.'),'empty'));
  debugRows.replaceChildren(...nodes);
- el('debugCount').textContent=visible.length+' dari '+rows.length+' kejadian';
+ el('debugCount').textContent=visible.length+localize(' dari ')+rows.length+(language==='en'&&rows.length===1?' event':localize(' kejadian'));
  const more=el('debugMore'),wasFocused=document.activeElement===more;
  more.hidden=visible.length>=rows.length;
  if(more.hidden&&wasFocused)el('debugKind').focus({preventScroll:true});
 }
-const debugDate=new Intl.DateTimeFormat('id-ID',{dateStyle:'medium'});
+
 debugPanel.addEventListener('toggle',drawDebug);
 for(const selector of [el('debugKind'),el('debugAgent')])selector.addEventListener('change',()=>{debugLimit=12;drawDebug()});
 el('debugMore').addEventListener('click',()=>{debugLimit+=12;drawDebug()});
 function snapshotMeta(snapshot){
  const records=snapshot&&!denied?selected(snapshot,'all').map(it=>reportMeta(it.report)):[];
  const unique=items=>[...new Set(items.filter(x=>x!==unreported))].join(', ')||unreported;
- return [['Model / effort',unique(records.map(modelLine))],['MCP digunakan',unique(records.flatMap(m=>m.used.split(', ')))],['MCP tersedia',unique(records.flatMap(m=>m.available.split(', ')))]];
+ return [['Model / effort',unique(records.map(modelLine))],[localize('MCP digunakan'),unique(records.flatMap(m=>m.used.split(', ')))],[localize('MCP tersedia'),unique(records.flatMap(m=>m.available.split(', ')))]];
 }
 
 function agentInfo(it,stale,t){
  const r=it.report||{};
- return [['Tugas',it.task||'Belum tercatat'],['Status',stale?(t&&it.state!=='unknown'?'Belum diketahui · terakhir '+labels[it.state]:'Belum diketahui'):labels[it.state]],...(r.summary?[['Hasil atau progres',r.summary]]:[]),...(r.next_step?[['Langkah berikut',r.next_step]]:[]),['Laporan terakhir',t?stamp(t):'Belum tercatat'],...(r.completed_at?[['Selesai',stamp(r.completed_at)]]:r.completion_observed_at?[['Selesai teramati',stamp(r.completion_observed_at)]]:[]),...(r.started_at?[['Mulai',stamp(r.started_at)]]:[]),...detailMeta(r)];
+ return [[localize('Tugas'),it.task||localize('Belum tercatat')],['Status',stale?(t&&it.state!=='unknown'?localize('Belum diketahui · terakhir ')+labels[it.state]:localize('Belum diketahui')):labels[it.state]],...(r.summary?[[localize('Hasil atau progres'),r.summary]]:[]),...(r.next_step?[[localize('Langkah berikut'),r.next_step]]:[]),[localize('Laporan terakhir'),t?stamp(t):localize('Belum tercatat')],...(r.completed_at?[[localize('Selesai'),stamp(r.completed_at)]]:r.completion_observed_at?[[localize('Selesai teramati'),stamp(r.completion_observed_at)]]:[]),...(r.started_at?[[localize('Mulai'),stamp(r.started_at)]]:[]),...detailMeta(r)];
 }
 function agentRow(it,t,stale){
  const name=agentName(it);
@@ -634,14 +934,14 @@ function agentRow(it,t,stale){
  }
  const c=rec.cells,r=it.report||{},finish=doneTime(r),state=stale?'unknown':it.state;
  c[1].replaceChildren(create('span',it.task||dash,'task-title'));
- const next=r.next_step&&'Berikut: '+r.next_step;
+ const next=r.next_step&&localize('Berikut: ')+r.next_step;
  const note=it.state==='blocked'&&next?next:evidence(r)||next;
  if(note)c[1].append(create('small',note,'task-note'));
  if(rec.tr.dataset.state!==state){rec.tr.dataset.state=state;c[2].replaceChildren(pill(state,false),rec.lastState)}
  rec.lastState.hidden=!stale||!t||it.state==='unknown';
- rec.lastState.textContent=rec.lastState.hidden?'':'Terakhir: '+labels[it.state];
+ rec.lastState.textContent=rec.lastState.hidden?'':localize('Terakhir: ')+labels[it.state];
  c[3].textContent=shortTime(t);c[3].title=t?stamp(t):'';
- c[4].textContent=finish;c[4].title=r.completed_at?stamp(r.completed_at):r.completion_observed_at?'Selesai teramati '+stamp(r.completion_observed_at):'Jam selesai belum tercatat';
+ c[4].textContent=finish;c[4].title=r.completed_at?stamp(r.completed_at):r.completion_observed_at?localize('Selesai teramati ')+stamp(r.completion_observed_at):localize('Jam selesai belum tercatat');
  rec.button.onclick=()=>openAgent(it,stale,t,rec.button);
  if(sheet.open&&opener===rec.button)rec.button.onclick();
 }
@@ -671,7 +971,7 @@ function kanbanGroup(state,stale){return stale?'unknown':state==='idle'?'queued'
 function evidence(report){
  return report.summary||report.steps?.findLast(s=>s.state==='done'&&s.result&&!/^MCP\b/i.test(s.label))?.result;
 }
-function agentName(it){return it.slot?'Subagen '+it.slot:'Koordinator'}
+function agentName(it){return it.slot?localize('Subagen ')+it.slot:localize('Koordinator')}
 function openAgent(it,stale,t,origin){
  detail(agentName(it),agentInfo(it,stale,t),[],origin,{stale,working:!stale&&it.state==='running',steps:it.report?.steps},it.slot);
 }
@@ -683,23 +983,23 @@ function kanbanCard(it,t,stale,single){
  top.append(create('strong',agentName(it)));
  if(single)card.setAttribute('aria-describedby','unknownLaneTitle');
  else top.append(pill(state,false));
- card.append(top,create('span',it.task||'Belum tercatat','kanban-task'));
- if(stale&&t&&it.state!=='unknown')card.append(create('span','Terakhir: '+labels[it.state],'kanban-desc kanban-last'));
+ card.append(top,create('span',it.task||localize('Belum tercatat'),'kanban-task'));
+ if(stale&&t&&it.state!=='unknown')card.append(create('span',localize('Terakhir: ')+labels[it.state],'kanban-desc kanban-last'));
  const summary=evidence(r);
  if(summary)card.append(create('span',summary,'kanban-desc'));
  if(r.steps?.length){
   const counts=create('span',undefined,'kanban-steps');
-  for(const [key,label] of [['done','Selesai'],['running','Aktif'],['queued','Menunggu'],['blocked','Terhambat']]){
-   const count=r.steps.filter(step=>step.state===key&&!/^MCP (digunakan|tersedia)$/i.test(step.label)).length;
+  for(const [key,label] of [['done',localize('Selesai')],['running',localize('Aktif')],['queued',localize('Menunggu')],['blocked',localize('Terhambat')]]){
+   const count=r.steps.filter(step=>step.state===key&&!/^MCP (digunakan|tersedia|used|available)$/i.test(step.label)).length;
    if(!count||(key==='running'&&state!=='running'))continue;
    const chip=create('span',count+' '+label);chip.dataset.state=stale?'stale':key;counts.append(chip);
   }
   if(counts.children.length)card.append(counts);
  }
- if(r.next_step)card.append(create('span','Berikut: '+r.next_step,'kanban-desc'));
+ if(r.next_step)card.append(create('span',localize('Berikut: ')+r.next_step,'kanban-desc'));
  const meta=create('span',undefined,'kanban-meta'),finish=doneTime(r);
- meta.append(create('span',t?'Update '+shortTime(t)+' lokal':'Belum ada laporan'));
- if(finish!==dash)meta.append(create('span',(r.completed_at?'Selesai ':'')+finish+' lokal'));
+ meta.append(create('span',t?localize('Update ')+shortTime(t)+localize(' lokal'):localize('Belum ada laporan')));
+ if(finish!==dash)meta.append(create('span',(r.completed_at?localize('Selesai '):'')+finish+localize(' lokal')));
  card.append(meta);
  card.addEventListener('click',()=>openAgent(it,stale,t,card));
  return card;
@@ -714,7 +1014,8 @@ function drawKanban(all,t,stale){
   board.className=onlyUnknown?'kanban single':'kanban';
   board.replaceChildren();
   if(!all.length)return;
-  for(const [key,name] of kanbanGroups){
+  for(const [key,rawName] of kanbanGroups){
+   const name=localize(rawName);
    const items=grouped.get(key);
    if(!items.length&&(onlyUnknown||key==='unknown'))continue;
    const col=create('section',undefined,'kanban-column');
@@ -725,7 +1026,7 @@ function drawKanban(all,t,stale){
    head.append(heading,create('span',String(items.length)));
    const cards=create('div',undefined,'kanban-cards');
    col.append(head,cards);board.append(col);
-   if(!items.length)cards.append(create('p','Tidak ada agen.','kanban-empty'));
+   if(!items.length)cards.append(create('p',localize('Tidak ada agen.'),'kanban-empty'));
    for(const it of items){
     const card=kanbanCard(it,t,stale,onlyUnknown);
     cards.append(card);
@@ -737,8 +1038,8 @@ function drawKanban(all,t,stale){
 }
 function draw(){
  const age=last?Math.max(0,Date.now()-Date.parse(last.observed_at)):Infinity,fresh=age<=120000&&!fail;
- const ago=age<60000?Math.floor(age/1000)+' dtk':age<3600000?Math.floor(age/60000)+' mnt':age<86400000?Math.floor(age/3600000)+' jam':Math.floor(age/86400000)+' hari';
- el('freshness').textContent=last?(fresh?'Laporan ':'Laporan terakhir ')+shortTime(last.observed_at)+' lokal · '+ago+' lalu':'Belum ada laporan';
+ const ago=age<60000?Math.floor(age/1000)+localize(' dtk'):age<3600000?Math.floor(age/60000)+localize(' mnt'):age<86400000?Math.floor(age/3600000)+localize(' jam'):Math.floor(age/86400000)+localize(' hari');
+ el('freshness').textContent=last?(fresh?localize('Laporan '):localize('Laporan terakhir '))+shortTime(last.observed_at)+localize(' lokal · ')+ago+localize(' lalu'):localize('Belum ada laporan');
  motion.hidden=!fresh||!(last.coordinator==='running'||last.agents.some(x=>x.state==='running'));
  const key=(last?.observed_at||'')+'|'+fresh+'|'+denied+'|'+fail;
  if(key===renderKey)return;
@@ -747,25 +1048,25 @@ function draw(){
  const workKey=trigger?.startsWith('work:')?trigger:null;
  const w=el('work'),notice=el('warning'),alist=el('attentionItems'),attention=el('attention'),empty=el('agentEmpty');
  notice.dataset.severity=fail||denied?'error':'neutral';
- empty.hidden=!denied;empty.textContent=denied?'Masuk dengan akun yang memiliki akses.':'Belum ada laporan agen.';
+ empty.hidden=!denied;empty.textContent=denied?localize('Masuk dengan akun yang memiliki akses.'):localize('Belum ada laporan agen.');
  if(!last){
   if(workKey||trigger?.startsWith('attention:'))resetSheet();
-  const slots=denied?[]:[{slot:0,task:'Koordinator',state:'unknown'},...Array.from({length:6},(_,i)=>({slot:i+1,state:'unknown'}))];
+  const slots=denied?[]:[{slot:0,task:localize('Koordinator'),state:'unknown'},...Array.from({length:6},(_,i)=>({slot:i+1,state:'unknown'}))];
   drawKanban(slots,null,true);
   if(denied){el('agents').replaceChildren();statusRows.clear()}
   else for(const it of slots)agentRow(it,null,true);
-  keepFocus(w,()=>w.replaceChildren(create('li',denied?accessMessage:'Belum ada laporan pekerjaan.','empty')));
+  keepFocus(w,()=>w.replaceChildren(create('li',denied?accessMessage:localize('Belum ada laporan pekerjaan.'),'empty')));
   notice.hidden=!fail&&!denied;
-  notice.textContent=denied?'Akses perlu dikonfirmasi. Masuk dengan akun yang memiliki akses, lalu muat ulang halaman.':'Sumber laporan tidak bisa dijangkau. Pilih Cek ulang untuk mencoba lagi.';
+  notice.textContent=denied?localize('Akses perlu dikonfirmasi. Masuk dengan akun yang memiliki akses, lalu muat ulang halaman.'):localize('Sumber laporan tidak bisa dijangkau. Pilih Cek ulang untuk mencoba lagi.');
   attention.hidden=true;alist.replaceChildren();
-  el('agentHealth').textContent=denied?'Akses dibatasi':'Status belum diketahui';
+  el('agentHealth').textContent=denied?localize('Akses dibatasi'):localize('Status belum diketahui');
   return;
  }
  notice.hidden=fresh;
- notice.textContent=fresh?'':fail?'Koneksi terputus. Yang tampil adalah laporan terakhir.':'Laporan terakhir sudah lebih dari 2 menit.';
- const all=[{slot:0,task:'Koordinator',state:last.coordinator,report:last.coordinator_report},...last.agents],t=last.observed_at;
+ notice.textContent=fresh?'':fail?localize('Koneksi terputus. Yang tampil adalah laporan terakhir.'):localize('Laporan terakhir sudah lebih dari 2 menit.');
+ const all=[{slot:0,task:localize('Koordinator'),state:last.coordinator,report:last.coordinator_report},...last.agents],t=last.observed_at;
  const running=last.agents.filter(x=>x.state==='running').length,unknown=last.agents.filter(x=>x.state==='unknown').length;
- setText(el('agentHealth'),fresh&&unknown<last.agents.length?running+' dari '+last.agents.length+' subagen bekerja'+(unknown?' · '+unknown+' belum diketahui':''):'Status belum diketahui');
+ setText(el('agentHealth'),fresh&&unknown<last.agents.length?running+localize(' dari ')+last.agents.length+localize(' subagen bekerja')+(unknown?' · '+unknown+localize(' belum diketahui'):''):localize('Status belum diketahui'));
  all.forEach(it=>agentRow(it,t,!fresh));drawKanban(all,t,!fresh);
  const flags=[];
  function flag(text,key,show){
@@ -776,7 +1077,7 @@ function draw(){
  for(const it of all){
   const key='attention:'+it.slot;
   if(fresh&&it.state==='blocked'){
-   const note=it.report?.next_step||it.report?.summary||it.task||'Cek detail agen';
+   const note=it.report?.next_step||it.report?.summary||it.task||localize('Cek detail agen');
    flag(agentName(it)+' · '+note,key,b=>openAgent(it,false,t,b));
   }
   if(trigger===key){
@@ -788,7 +1089,7 @@ function draw(){
   w.replaceChildren();
   let currentWorkFound=false;
   for(const [i,it] of last.work.entries()){
-   const openWork=b=>detail(it.title,[['Status',fresh?labels[it.state]:'Belum diketahui · terakhir '+labels[it.state]],['Catatan',it.note||'Belum ada keterangan'],['Waktu laporan',stamp(t)]],[],b);
+   const openWork=b=>detail(it.title,[['Status',fresh?labels[it.state]:localize('Belum diketahui · terakhir ')+labels[it.state]],[localize('Catatan'),it.note||localize('Belum ada keterangan')],[localize('Waktu laporan'),stamp(t)]],[],b);
    const li=row(it.title,it.note,it.state,!fresh,openWork),button=li.firstElementChild;
    button.dataset.trigger='work:'+it.title+':'+last.work.slice(0,i).filter(x=>x.title===it.title).length;w.append(li);
    if(fresh&&it.state==='blocked')flag(it.title+(it.note?' · '+it.note:''),'attention:'+button.dataset.trigger,openWork);
@@ -797,37 +1098,37 @@ function draw(){
     openWork(trigger===button.dataset.trigger?button:fresh&&it.state==='blocked'?flags.at(-1).firstElementChild:el('tab-agents'));
    }
   }
-  if((workKey||trigger?.startsWith('attention:work:'))&&!currentWorkFound)detail('Detail pekerjaan',[['Status','Belum diketahui'],['Catatan','Pekerjaan ini tidak ada di laporan terbaru. Lihat Riwayat untuk catatan sebelumnya.']],[],opener);
-  if(!last.work.length)w.append(create('li','Belum ada laporan pekerjaan.','empty'));
+  if((workKey||trigger?.startsWith('attention:work:'))&&!currentWorkFound)detail(localize('Detail pekerjaan'),[['Status',localize('Belum diketahui')],[localize('Catatan'),localize('Pekerjaan ini tidak ada di laporan terbaru. Lihat Riwayat untuk catatan sebelumnya.')]],[],opener);
+  if(!last.work.length)w.append(create('li',localize('Belum ada laporan pekerjaan.'),'empty'));
  });
  keepFocus(alist,()=>alist.replaceChildren(...flags));attention.hidden=!flags.length;
 }
 
-function selected(it,slot){if(slot==='0')return [{slot:0,task:'Koordinator',state:it.coordinator,report:it.coordinator_report}];if(slot==='all')return [{slot:0,task:'Koordinator',state:it.coordinator,report:it.coordinator_report},...it.agents];return it.agents.filter(a=>String(a.slot)===slot)}
+function selected(it,slot){if(slot==='0')return [{slot:0,task:localize('Koordinator'),state:it.coordinator,report:it.coordinator_report}];if(slot==='all')return [{slot:0,task:localize('Koordinator'),state:it.coordinator,report:it.coordinator_report},...it.agents];return it.agents.filter(a=>String(a.slot)===slot)}
 let lastLogKey='';
 function drawLogs(){drawDebug();const p=el('history'),msg=el('logmsg'),old=el('older'),slot=el('slot').value,state=el('state').value;
 const rows=denied?[]:[...logs.values()].sort((a,b)=>b.observed_at.localeCompare(a.observed_at)).filter(it=>state==='all'||selected(it,slot).some(a=>a.state===state)||(slot==='all'&&it.work.some(w=>w.state===state)));
 const logKey=JSON.stringify([denied,slot,state,rows.map(v=>v.observed_at)]);if(logKey!==lastLogKey){lastLogKey=logKey;chart();keepFocus(p,()=>{p.replaceChildren();for(const it of rows){const chosen=selected(it,slot),n=it.agents.filter(a=>a.state==='running').length,e=chosen[0];
-const note=slot==='all'?n+' / 6 subagen bekerja · '+it.work.length+' pekerjaan':(e?.task||'')+' · '+(labels[e?.state]||labels.unknown);
-const entry=row(stamp(it.observed_at),note,state!=='all'?state:slot==='all'?it.coordinator:e?.state,false,b=>detail('Catatan '+stamp(it.observed_at),[['Koordinator',labels[it.coordinator]],['Subagen bekerja',n+' / 6'],...detailMeta(it.coordinator_report).map(([k,v])=>[k+' (Koordinator)',v])], [...chosen.filter(a=>a.slot).map(a=>'Subagen '+a.slot+' · '+labels[a.state]+' · '+a.task+(metaNote(a.report)?' · '+metaNote(a.report):'')+(a.report?.completed_at?' · Selesai '+stamp(a.report.completed_at):a.report?.completion_observed_at?' · Teramati '+stamp(a.report.completion_observed_at):'')),...it.work.map(w=>labels[w.state]+' · '+w.title+(w.note?' · '+w.note:''))],b,{groups:chosen.filter(a=>slot!=='all'||a.report?.steps?.length).map(a=>({title:a.slot?'Subagen '+a.slot:'Koordinator',steps:a.report?.steps}))}));entry.firstElementChild.dataset.trigger='history:'+it.observed_at;p.append(entry)} });}
-msg.hidden=rows.length>0&&!historyError;msg.textContent=denied?'Akses ke riwayat perlu dikonfirmasi.':historyError?'Riwayat tidak bisa dimuat. Coba cek ulang.':!historyInitial?'Memuat riwayat…':logs.size?'Tidak ada catatan yang cocok dengan filter ini.':'Belum ada riwayat yang tercatat.';
-el('logcount').textContent=rows.length+' laporan ditampilkan';old.hidden=!cursor||denied;old.disabled=historyBusy;
+const note=slot==='all'?n+localize(' / 6 subagen bekerja · ')+it.work.length+(language==='en'&&it.work.length===1?' work item':localize(' pekerjaan')):(e?.task||'')+' · '+(labels[e?.state]||labels.unknown);
+const entry=row(stamp(it.observed_at),note,state!=='all'?state:slot==='all'?it.coordinator:e?.state,false,b=>detail(localize('Catatan ')+stamp(it.observed_at),[[localize('Koordinator'),labels[it.coordinator]],[localize('Subagen bekerja'),n+' / 6'],...detailMeta(it.coordinator_report).map(([k,v])=>[k+localize(' (koordinator)'),v])], [...chosen.filter(a=>a.slot).map(a=>localize('Subagen ')+a.slot+' · '+labels[a.state]+' · '+a.task+(metaNote(a.report)?' · '+metaNote(a.report):'')+(a.report?.completed_at?localize(' · Selesai ')+stamp(a.report.completed_at):a.report?.completion_observed_at?localize(' · Teramati ')+stamp(a.report.completion_observed_at):'')),...it.work.map(w=>labels[w.state]+' · '+w.title+(w.note?' · '+w.note:''))],b,{groups:chosen.filter(a=>slot!=='all'||a.report?.steps?.length).map(a=>({title:a.slot?localize('Subagen ')+a.slot:localize('Koordinator'),steps:a.report?.steps}))}));entry.firstElementChild.dataset.trigger='history:'+it.observed_at;p.append(entry)} });}
+msg.hidden=rows.length>0&&!historyError;msg.textContent=denied?localize('Akses ke riwayat perlu dikonfirmasi.'):historyError?localize('Riwayat tidak bisa dimuat. Coba cek ulang.'):!historyInitial?localize('Memuat riwayat…'):logs.size?localize('Tidak ada catatan yang cocok dengan filter ini.'):localize('Belum ada riwayat yang tercatat.');
+el('logcount').textContent=language==='en'&&rows.length===1?'1 report shown':rows.length+localize(' laporan ditampilkan');old.hidden=!cursor||denied;old.disabled=historyBusy;
 }
 // Responses from an earlier access session must never repopulate the UI.
 let accessEpoch=0,clearSerial=0;
-const accessMessage='Akses perlu dikonfirmasi.';
+let accessMessage=localize('Akses perlu dikonfirmasi.');
 function noAccess(){
  accessEpoch++;denied=true;last=null;fail=false;busy=false;renderKey='';
  stopStream();logs.clear();cursor=null;historyInitial=false;historyBusy=false;historyAgain=false;historyError=false;lastLogKey='';
  resetSheet();resetArchive();resetDebug();
  workTicket++;loadingWork=false;workListKey='';savingWork=false;formDirty=false;editing=null;keyForCreate=null;
  editor.open=false;editor.hidden=true;form.reset();
- el('workTitle').value='';el('workNote').value='';el('workState').value='queued';el('workEditorTitle').textContent='Tambah item';
+ el('workTitle').value='';el('workNote').value='';el('workState').value='queued';el('workEditorTitle').textContent=localize('Tambah item');
  el('addWork').disabled=true;el('showArchived').disabled=true;el('saveWork').disabled=true;
  listWork.replaceChildren();feedback.textContent=accessMessage;
  directBusy=false;directSignature='';directTicket++;directSelect.replaceChildren();directSelect.hidden=true;
  directEventList.replaceChildren();el('direct-note').textContent=accessMessage;
- setConnection('Akses perlu dikonfirmasi');draw();drawLogs();
+ setConnection(localize('Akses perlu dikonfirmasi'));draw();drawLogs();
  el('refresh').disabled=false;el('refresh').focus({preventScroll:true});
 }
 async function readJSON(path,options={},retry=false){
@@ -835,18 +1136,18 @@ async function readJSON(path,options={},retry=false){
  if(denied&&!retry)throw Error(accessMessage);
  let response;
  try{response=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(8000),...options})}
- catch{if(epoch===accessEpoch)recordIssue(path,'network');throw Error('Koneksi terputus.')}
+ catch{if(epoch===accessEpoch)recordIssue(path,'network');throw Error(localize('Koneksi terputus.'))}
  if(epoch!==accessEpoch)throw Error(accessMessage);
  if(response.redirected||response.status===401||response.status===403){
   noAccess();throw Error(accessMessage);
  }
  if(!response.ok){
   recordIssue(path,response.status,response.headers?.get?.('x-correlation-id'));
-  throw Object.assign(Error('Data belum bisa dimuat.'),{status:response.status});
+  throw Object.assign(Error(localize('Data belum bisa dimuat.')),{status:response.status});
  }
  let data;
  try{data=await response.json()}
- catch{if(epoch===accessEpoch)recordIssue(path,'format');throw Error('Format respons tidak valid.')}
+ catch{if(epoch===accessEpoch)recordIssue(path,'format');throw Error(localize('Format respons tidak valid.'))}
  if(epoch!==accessEpoch)throw Error(accessMessage);
  return data;
 }
@@ -884,30 +1185,30 @@ async function refresh(manual=false){
   if(epoch!==accessEpoch)return;
   const restoring=denied;
   denied=false;fail=false;
-  setConnection(connected?'Koneksi langsung':'Cek berkala');
+  setConnection(connected?localize('Koneksi langsung'):localize('Cek berkala'));
   const changed=serial===clearSerial&&(snapshot!==null||before===last)&&apply(snapshot);
   if(restoring){
    editor.hidden=false;el('addWork').disabled=false;el('showArchived').disabled=false;el('saveWork').disabled=false;
-   feedback.textContent='';el('direct-note').textContent='Belum ada kiriman yang dimuat.';
+   feedback.textContent='';el('direct-note').textContent=localize('Belum ada kiriman yang dimuat.');
    if(!el('screen-work').hidden)loadWork(true);
    if(!el('screen-logs').hidden)directDisplay();
   }
   if(changed||manual||!historyInitial)history();
   connect();
  }catch{
-  if(epoch===accessEpoch&&!denied){fail=true;setConnection('Gagal terhubung')}
+  if(epoch===accessEpoch&&!denied){fail=true;setConnection(localize('Gagal terhubung'))}
  }finally{
   if(epoch===accessEpoch){busy=false;el('refresh').disabled=false;draw()}
  }
 }
 let renewalTimer;
 function setText(node,value){if(node.textContent!==value)node.textContent=value}
-function setConnection(text){const info=el('connection');info.dataset.severity=['Terputus','Gagal terhubung','Akses perlu dikonfirmasi'].includes(text)?'error':'neutral';setText(info,text)}
+function setConnection(text){const info=el('connection');info.dataset.severity=[localize('Terputus'),localize('Gagal terhubung'),localize('Akses perlu dikonfirmasi')].includes(text)?'error':'neutral';setText(info,text)}
 function stopStream(){clearTimeout(renewalTimer);renewalTimer=undefined;stream?.close();stream=null;connected=false}
 function connect(){
  if(stream||document.hidden||!window.EventSource||denied||navigator.onLine===false||Date.now()<nextStream)return;
  const channel=new EventSource('/api/live');stream=channel;
- channel.addEventListener('pulse',()=>{if(stream!==channel||denied)return;connected=true;setConnection('Koneksi langsung')});
+ channel.addEventListener('pulse',()=>{if(stream!==channel||denied)return;connected=true;setConnection(localize('Koneksi langsung'))});
  channel.addEventListener('snapshot',e=>{if(stream!==channel||denied)return;try{if(apply(JSON.parse(e.data)))history();fail=false;draw()}catch{}});
  channel.addEventListener('renew',()=>{
   if(stream!==channel||denied)return;
@@ -915,15 +1216,15 @@ function connect(){
  });
  channel.onerror=()=>{
   if(stream!==channel||denied)return;
-  recordIssue('/api/live','network');stopStream();nextStream=Date.now()+15000;setConnection('Cek berkala');refresh();
+  recordIssue('/api/live','network');stopStream();nextStream=Date.now()+15000;setConnection(localize('Cek berkala'));refresh();
  };
 }
 
-el('refresh').onclick=()=>refresh(true);el('connectionDetail').onclick=()=>detail('Koneksi & sumber',[['Koneksi',el('connection').textContent],['Laporan agen',last?stamp(last.observed_at):'Belum ada laporan'],...snapshotMeta(last),['Sumber','Hanya data yang dicantumkan agen dalam laporan terakhir.']],[],el('connectionDetail'));el('older').onclick=()=>history(true);el('slot').onchange=drawLogs;el('state').onchange=drawLogs;
+el('refresh').onclick=()=>refresh(true);el('connectionDetail').onclick=()=>detail(localize('Koneksi & sumber'),[[localize('Koneksi'),el('connection').textContent],[localize('Laporan agen'),last?stamp(last.observed_at):localize('Belum ada laporan')],...snapshotMeta(last),[localize('Preferensi effort'),localize('Max jika tersedia')],[localize('Sumber'),localize('Hanya data yang dicantumkan agen dalam laporan terakhir.')]],[],el('connectionDetail'));el('older').onclick=()=>history(true);el('slot').onchange=drawLogs;el('state').onchange=drawLogs;
 setInterval(()=>{if(!document.hidden&&!connected&&!denied&&navigator.onLine!==false&&!renewalTimer)refresh()},5000);setInterval(()=>{if(!document.hidden)draw()},5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopStream()}else{draw();nextStream=0;refresh();connect()}});
-window.addEventListener('offline',()=>{if(denied)return;recordIssue('/api/live','network');stopStream();fail=true;setConnection('Terputus');draw()});
-window.addEventListener('online',()=>{nextStream=0;refresh();connect()});if(!window.EventSource)el('connection').textContent='Mode cek berkala';refresh(true);
+window.addEventListener('offline',()=>{if(denied)return;recordIssue('/api/live','network');stopStream();fail=true;setConnection(localize('Terputus'));draw()});
+window.addEventListener('online',()=>{nextStream=0;refresh();connect()});if(!window.EventSource)el('connection').textContent=localize('Mode cek berkala');refresh(true);
 
 const board=el('manageWork'), editor=el('workEditor'), form=el('workForm'), listWork=el('managedWork'), feedback=el('workFeedback');
 let editing=null, keyForCreate=null, savingWork=false, workTicket=0, loadingWork=false, workListKey='', formDirty=false;
@@ -937,16 +1238,16 @@ const workAPI=async(path='',method='GET',data,version,idempotency)=>{
  try{
   return await readJSON('/api/work'+path,{method,headers:hdr,body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(9000)});
  }catch(err){
-  const msg=err.status===412?'Item berubah di tab lain. Buka ulang item sebelum menyimpan.':err.status===422?'Judul, catatan, atau status tidak valid.':err.status===409?'Daftar telah mencapai batas penyimpanan.':method==='GET'?'Daftar item belum bisa dimuat.':'Perubahan belum terkonfirmasi.';
+  const msg=err.status===412?localize('Item berubah di tab lain. Buka ulang item sebelum menyimpan.'):err.status===422?localize('Judul, catatan, atau status tidak valid.'):err.status===409?localize('Daftar telah mencapai batas penyimpanan.'):method==='GET'?localize('Daftar item belum bisa dimuat.'):localize('Perubahan belum terkonfirmasi.');
   throw Object.assign(Error(msg),{status:err.status});
  }
 };
 function showEditor(rec){
  if(savingWork||denied)return;
- if(formDirty&&editor.open){feedback.textContent='Simpan atau batalkan draf yang sedang diedit dulu.';el('workTitle').focus();return;}
+ if(formDirty&&editor.open){feedback.textContent=localize('Simpan atau batalkan draf yang sedang diedit dulu.');el('workTitle').focus();return;}
  editing=rec;keyForCreate=rec?null:crypto.randomUUID();formDirty=false;
  el('workTitle').value=rec?.title||'';el('workNote').value=rec?.note||'';el('workState').value=rec?.state||'queued';
- el('workEditorTitle').textContent=rec?'Edit item':'Tambah item';editor.open=true;el('workTitle').focus();
+ el('workEditorTitle').textContent=rec?'Edit item':localize('Tambah item');editor.open=true;el('workTitle').focus();
 }
 function closeEditor(){
  const origin=editing&&[...listWork.querySelectorAll('[data-trigger]')].find(b=>b.dataset.trigger==='managed-edit:'+editing.id);
@@ -958,10 +1259,10 @@ editor.addEventListener('toggle',()=>{if(!editor.open&&formDirty){editor.open=tr
 el('addWork').onclick=()=>showEditor(null);el('cancelWork').onclick=()=>{if(!savingWork)closeEditor()};
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(savingWork||denied)return;
- const epoch=accessEpoch; savingWork=true;el('saveWork').disabled=true;feedback.textContent='Menyimpan…';
+ const epoch=accessEpoch; savingWork=true;el('saveWork').disabled=true;feedback.textContent=localize('Menyimpan…');
  const data={title:el('workTitle').value,note:el('workNote').value,state:el('workState').value};
- try{await workAPI(editing?'/'+editing.id:'',editing?'PATCH':'POST',data,editing?.version,keyForCreate);if(epoch!==accessEpoch)return;closeEditor();feedback.textContent='Item tersimpan.';await loadWork(true)}
- catch(err){if(epoch!==accessEpoch)return;feedback.textContent=err.message||'Data belum tersimpan.';if(err.status===412)loadWork(true)}
+ try{await workAPI(editing?'/'+editing.id:'',editing?'PATCH':'POST',data,editing?.version,keyForCreate);if(epoch!==accessEpoch)return;closeEditor();feedback.textContent=localize('Item tersimpan.');await loadWork(true)}
+ catch(err){if(epoch!==accessEpoch)return;feedback.textContent=err.message||localize('Data belum tersimpan.');if(err.status===412)loadWork(true)}
  finally{if(epoch===accessEpoch){savingWork=false;el('saveWork').disabled=false}}
 });
 const archiveDialog=el('archiveDialog');
@@ -986,16 +1287,16 @@ async function toggleArchive(rec,button,confirmed=false){
  if(savingWork||denied)return;
  if(!rec.archived_at&&!confirmed){
   archivePending={rec,button};
-  el('archiveMessage').textContent='“'+rec.title+'” akan dipindahkan ke arsip. Anda bisa memulihkannya dari Tampilkan arsip.';
+  el('archiveMessage').textContent='“'+rec.title+localize('” akan dipindahkan ke arsip. Anda bisa memulihkannya dari Tampilkan arsip.');
   archiveDialog.showModal();return;
  }
- const epoch=accessEpoch;savingWork=true;button.disabled=true;feedback.textContent=rec.archived_at?'Memulihkan…':'Mengarsipkan…';
+ const epoch=accessEpoch;savingWork=true;button.disabled=true;feedback.textContent=rec.archived_at?localize('Memulihkan…'):localize('Mengarsipkan…');
  try{
   await workAPI('/'+rec.id,rec.archived_at?'PATCH':'DELETE',rec.archived_at?{archived:false}:undefined,rec.version);
   if(epoch!==accessEpoch)return;
-  feedback.textContent=rec.archived_at?'Item dipulihkan.':'Item diarsipkan. Bisa dipulihkan dari Tampilkan arsip.';
+  feedback.textContent=rec.archived_at?localize('Item dipulihkan.'):localize('Item diarsipkan. Bisa dipulihkan dari Tampilkan arsip.');
   await loadWork(true);
- }catch(err){if(epoch!==accessEpoch)return;feedback.textContent=err.message||'Perubahan belum terkonfirmasi.';if(err.status===412)await loadWork(true)}
+ }catch(err){if(epoch!==accessEpoch)return;feedback.textContent=err.message||localize('Perubahan belum terkonfirmasi.');if(err.status===412)await loadWork(true)}
  finally{
   if(epoch===accessEpoch){
    savingWork=false;button.disabled=false;
@@ -1010,23 +1311,23 @@ async function loadWork(force=false){
  try{
   const data=await workAPI(archived?'?archived=1':'');
   if(serial!==workTicket)return;
-  if(feedback.textContent==='Daftar item belum bisa dimuat.')feedback.textContent='';
+  if(feedback.textContent===localize('Daftar item belum bisa dimuat.'))feedback.textContent='';
   const key=JSON.stringify([archived,data.items.map(r=>[r.id,r.version])]);
   if(key!==workListKey){
    workListKey=key;keepFocus(listWork,()=>{
     listWork.replaceChildren();
-    if(!data.items.length)listWork.append(create('li',archived?'Belum ada arsip.':'Belum ada item. Pilih Tambah item.','empty'));
+    if(!data.items.length)listWork.append(create('li',archived?localize('Belum ada arsip.'):localize('Belum ada item. Pilih Tambah item.'),'empty'));
     for(const r of data.items){
      const li=create('li',undefined,'managedrow'),desc=create('div',undefined,'manageddesc'),actions=create('div',undefined,'managedactions');
      desc.append(create('strong',r.title));if(r.note)desc.append(create('small',r.note));
      const chip=pill(r.state,false);desc.append(chip);
      if(!r.archived_at){const btn=create('button','Edit');btn.type='button';btn.dataset.trigger='managed-edit:'+r.id;btn.setAttribute('aria-label','Edit '+r.title);btn.onclick=()=>showEditor(r);actions.append(btn)}
-     const arc=create('button',r.archived_at?'Pulihkan':'Arsipkan');arc.type='button';arc.dataset.trigger='managed-archive:'+r.id;arc.setAttribute('aria-label',(r.archived_at?'Pulihkan ':'Arsipkan ')+r.title);
+     const arc=create('button',r.archived_at?localize('Pulihkan'):localize('Arsipkan'));arc.type='button';arc.dataset.trigger='managed-archive:'+r.id;arc.setAttribute('aria-label',(r.archived_at?localize('Pulihkan '):localize('Arsipkan '))+r.title);
      if(!r.archived_at)arc.setAttribute('aria-haspopup','dialog');arc.onclick=()=>toggleArchive(r,arc);actions.append(arc);li.append(desc,actions);listWork.append(li);
     }
    });
   }
- }catch(err){if(serial!==workTicket)return;if(force||!workListKey)setText(feedback,err.message||'Daftar item belum bisa dimuat.')}
+ }catch(err){if(serial!==workTicket)return;if(force||!workListKey)setText(feedback,err.message||localize('Daftar item belum bisa dimuat.'))}
  finally{if(serial===workTicket)loadingWork=false}
 }
 el('showArchived').onchange=()=>{
@@ -1041,7 +1342,7 @@ const directNote=el('direct-note');
 function clearDirect(){
  directDebug=[];drawDebug();
  directEventList.replaceChildren();directSignature='';
- setText(directNote,'Memuat kiriman…');
+ setText(directNote,localize('Memuat kiriman…'));
 }
 function directRead(path){return readJSON(path,{signal:AbortSignal.timeout(7500)})}
 let taskPanel;
@@ -1061,9 +1362,9 @@ function groupTask(task,at){
 }
 function agentTaskPanel(slot){
  if(sheet.open&&taskPanel?.slot===slot&&taskPanel.node.isConnected)return taskPanel.node;
- const node=create('section',undefined,'agent-tasks'), status=create('p','Memuat penugasan…');
- node.setAttribute('aria-label','Daftar tugas subagen');status.setAttribute('role','status');
- node.append(create('h3','Penugasan langsung'),status);
+ const node=create('section',undefined,'agent-tasks'), status=create('p',localize('Memuat penugasan…'));
+ node.setAttribute('aria-label',localize('Daftar tugas subagen'));status.setAttribute('role','status');
+ node.append(create('h3',localize('Penugasan langsung')),status);
  const p={slot,node,status,list:create('div',undefined,'agent-tasks'),signature:null,busy:false};
  node.append(p.list);taskPanel=p;queueMicrotask(()=>refreshTaskPanel(p));return node;
 }
@@ -1074,12 +1375,13 @@ async function refreshTaskPanel(p=taskPanel){
   const {tasks,partial}=await directRead('/api/agent-runs/tasks/'+p.slot);
   if(!p.node.isConnected||!sheet.open||p!==taskPanel)return;
   const at=Date.now(),grouped=tasks.map(t=>[t,groupTask(t,at)]);
-  setText(p.status,partial?'Sebagian laporan belum bisa dimuat.':'Kiriman subagen dari 20 sesi terbaru.');
+  setText(p.status,partial?localize('Sebagian laporan belum bisa dimuat.'):localize('Kiriman subagen dari 20 sesi terbaru.'));
   const signature=JSON.stringify(grouped);
   if(signature===p.signature)return;
   p.signature=signature;
   const sections=[];
-  for(const [state,label,empty] of taskGroups){
+  for(const [state,rawLabel,rawEmpty] of taskGroups){
+   const label=localize(rawLabel),empty=localize(rawEmpty);
    const matches=grouped.filter(x=>x[1]===state);
    if(!matches.length&&!empty)continue;
    const section=create('section',undefined,'task-group');
@@ -1089,15 +1391,15 @@ async function refreshTaskPanel(p=taskPanel){
     const ul=create('ul');ul.setAttribute('role','list');
     for(const [t] of matches){
      const item=create('li'), e=t.event;
-     item.append(create('strong',t.task),create('small',t.title+' · Ditugaskan '+stamp(t.created_at)));
+     item.append(create('strong',t.task),create('small',t.title+localize(' · Ditugaskan ')+stamp(t.created_at)));
      if(e){
-      const time=create('time','Laporan '+(state==='unknown'?'terakhir ':'')+'diterima '+stamp(e.received_at));time.dateTime=e.received_at;
+      const time=create('time',(state==='unknown'?localize('Laporan terakhir '):localize('Laporan '))+localize('diterima ')+stamp(e.received_at));time.dateTime=e.received_at;
       item.append(create('small'));
       item.lastChild.append(time);
       if(e.report?.summary)item.append(create('span',e.report.summary));
-      if(e.report?.next_step)item.append(create('small','Berikutnya: '+e.report.next_step));
+      if(e.report?.next_step)item.append(create('small',localize('Berikutnya: ')+e.report.next_step));
       const note=metaNote(e.report);if(note)item.append(create('small',note));
-     }else if(state==='unknown')item.append(create('small',t.unavailable?'Laporan belum bisa dimuat.':'Tidak ada laporan sebelum sesi berakhir.'));
+     }else if(state==='unknown')item.append(create('small',t.unavailable?localize('Laporan belum bisa dimuat.'):localize('Tidak ada laporan sebelum sesi berakhir.')));
      ul.append(item);
     }
     section.append(ul);
@@ -1108,14 +1410,14 @@ async function refreshTaskPanel(p=taskPanel){
  }catch(err){
   if(!p.node.isConnected||!sheet.open||p!==taskPanel)return;
   p.signature=null;p.list.replaceChildren();
-  setText(p.status,'Daftar tugas belum bisa dimuat. Status terkini belum diketahui.');
+  setText(p.status,localize('Daftar tugas belum bisa dimuat. Status terkini belum diketahui.'));
  }finally{p.busy=false;}
 }
 setInterval(()=>refreshTaskPanel(),5000);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden||!taskPanel||!sheet.open)return;
  taskPanel.signature=null;taskPanel.list.replaceChildren();
- setText(taskPanel.status,'Memuat penugasan…');refreshTaskPanel();
+ setText(taskPanel.status,localize('Memuat penugasan…'));refreshTaskPanel();
 });
 async function directDisplay(changed=false){
  if(denied||document.hidden||el('screen-logs').hidden||directBusy&&!changed)return;
@@ -1125,34 +1427,64 @@ async function directDisplay(changed=false){
   const {runs}=await directRead('/api/agent-runs');
   if(serial!==directTicket)return;
   const previous=directSelect.value, id=runs.some(r=>r.id===previous)?previous:runs[0]?.id;
-  if(directSelect.options.length!==runs.length||[...directSelect.options].some((o,i)=>o.value!==runs[i].id)) {
+  if(directSelect.dataset.language!==language||directSelect.options.length!==runs.length||[...directSelect.options].some((o,i)=>o.value!==runs[i].id)) {
+   directSelect.dataset.language=language;
    directSelect.replaceChildren(...runs.map(r=>{const o=create('option',r.title+' · '+stamp(r.created_at));o.value=r.id;return o}));
    if(id)directSelect.value=id;directSelect.hidden=!runs.length;
   }
   if(!id){
-   setText(directNote,'Belum ada catatan yang dikirim langsung oleh agen.');
+   setText(directNote,localize('Belum ada catatan yang dikirim langsung oleh agen.'));
    directEventList.replaceChildren();directSignature='';directDebug=[];drawDebug();return;
   }
   if(previous!==id)clearDirect();
   const {run,events}=await directRead('/api/agent-runs/'+id);
   if(serial!==directTicket||directSelect.value!==id)return;
-  setText(directNote,events.length?'Waktu penerimaan laporan dalam lokal.':'Sesi ini belum menerima kiriman langsung.');
+  setText(directNote,events.length?localize('Waktu penerimaan laporan dalam waktu lokal.'):localize('Sesi ini belum menerima kiriman langsung.'));
   const signature=JSON.stringify([id,...events.map(x=>[x.slot,x.seq,x.received_at])]);
   if(signature===directSignature)return;directSignature=signature;
   if(run.id===id)sessionDebug(run,events);
   keepFocus(directEventList,()=>{
    directEventList.replaceChildren();
    for(const x of events){
-    const person='Subagen '+x.slot, task=run.slots.find(y=>y.slot===x.slot)?.task||'';
-    const li=row(person,task+' · '+stamp(x.received_at),x.state,true,b=>detail(person,[['Sumber','Dikirim langsung ke situs'],['Tugas',task],['Diterima',stamp(x.received_at)],...(x.report.summary?[['Hasil atau progres',x.report.summary]]:[]),...(x.report.next_step?[['Berikutnya',x.report.next_step]]:[]),...detailMeta(x.report)],[],b,{archived:true,stale:false,working:false,steps:x.report.steps}));
+    const person=localize('Subagen ')+x.slot, task=run.slots.find(y=>y.slot===x.slot)?.task||'';
+    const li=row(person,task+' · '+stamp(x.received_at),x.state,true,b=>detail(person,[[localize('Sumber'),localize('Dikirim langsung ke situs')],[localize('Tugas'),task],[localize('Diterima'),stamp(x.received_at)],...(x.report.summary?[[localize('Hasil atau progres'),x.report.summary]]:[]),...(x.report.next_step?[[localize('Berikutnya'),x.report.next_step]]:[]),...detailMeta(x.report)],[],b,{archived:true,stale:false,working:false,steps:x.report.steps}));
     li.firstElementChild.dataset.trigger='direct:'+x.slot+':'+x.seq;directEventList.append(li);
    }
   });
  }catch{
-  if(serial===directTicket)setText(directNote,'Log kiriman belum bisa dimuat.');
+  if(serial===directTicket)setText(directNote,localize('Log kiriman belum bisa dimuat.'));
  }finally{if(serial===directTicket)directBusy=false}
 }
 directSelect.addEventListener('change',()=>directDisplay(true));
 setInterval(directDisplay,5000);
 
+// Switch in place, including while editing a draft. No navigation or snapshot mutations.
+function changeLanguage(value){
+ if(!['id','en'].includes(value)||language===value)return;
+ language=value;
+ try{localStorage.setItem(languageKey,value)}catch{}
+ applyLabels();
+ labels=localizedStates();
+ fmt=localDate({dateStyle:'medium',timeStyle:'medium',hourCycle:'h23'});
+ timeOnly=localDate({hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ debugDate=localDate({dateStyle:'medium'});
+ unreported=localize('Belum dilaporkan');
+ accessMessage=localize('Akses perlu dikonfirmasi.');
+ for(const node of [feedback,directNote,el('connection'),el('workEditorTitle'),el('debugSummary')]){
+  if(node.textContent)node.textContent=fixedLabel(node.textContent);
+ }
+ if(!sheet.open)el('sheetTitle').textContent=localize('Detail');
+ applyMotion();
+ renderKey='';lastLogKey='';debugKey='';workListKey='';
+ statusRows.clear();el('agents').replaceChildren();
+ directTicket++;directBusy=false;directSignature='';
+ directDebug=[];directEventList.replaceChildren();debugRows.replaceChildren();
+ el('debugCount').textContent='';
+ draw();drawLogs();
+ if(!denied){
+  if(!el('screen-work').hidden)loadWork(true);
+  if(!el('screen-logs').hidden)directDisplay(true);
+ }
+}
+languageControl.addEventListener('change',()=>changeLanguage(languageControl.value));
 </script></body></html>
