@@ -477,3 +477,117 @@ test('only a current running agent can have a running step, and evidence is plai
   }
   assert.ok(ids.agents.textContent.includes(marker));
 });
+
+
+// Reported metadata and the sanitized debug view use only synthetic fixtures.
+test('model, effort and MCP lists come from distinct, explicit report fields', async () => {
+  const { evaluate } = await dashboard();
+  const meta = r => structuredClone(evaluate('reportMeta(' + JSON.stringify(r) + ')'));
+  const absent = 'Belum dilaporkan';
+  const used = { label: 'MCP digunakan', state: 'done', result: 'GitHub, Sites' };
+  const available = { label: 'MCP tersedia', state: 'done', result: 'Library' };
+  assert.deepEqual(meta({ model: 'GPT-6.3 Astra', reasoning_effort: 'max', steps: [available, used] }), {
+    model: 'GPT-6.3 Astra', effort: 'max', used: 'GitHub, Sites', available: 'Library',
+  });
+  assert.equal(meta({ steps: [available] }).used, absent);
+  assert.equal(meta({ steps: [used] }).available, absent);
+  for (const r of [
+    {},
+    { model: 'fixture@example.invalid', reasoning_effort: 'fixture-effort' },
+    { summary: 'GPT-6.3 Astra max. MCP digunakan: GitHub', next_step: 'MCP tersedia: Library', tools: ['Sites'] },
+    { steps: [{ ...used, label: 'MCP digunakan nanti' }, { ...available, label: 'Bukan MCP tersedia' }] },
+    { steps: [{ ...used, state: 'running' }, { ...available, state: 'blocked' }] },
+    { steps: [{ ...used, result: 'fixture-private-tool' }, { ...available, result: 'fixture@example.invalid' }] },
+  ]) {
+    assert.deepEqual(meta(r), { model: absent, effort: absent, used: absent, available: absent });
+  }
+});
+
+const debugRunId = '11111111-1111-4111-8111-111111111111';
+const forbiddenDebug = /fixture-|example\.invalid|private-tool|raw_reasoning|Bearer |private_input|test-secret|Untrusted Name/i;
+function debugOutput(app) {
+  const { debugPanel, debugRows } = app.ids;
+  debugPanel.open = true;
+  app.evaluate('drawDebug()');
+  // Check hidden text and attributes as well as the visible row labels.
+  for (const n of [debugRows, ...descendants(debugRows)]) {
+    assert.doesNotMatch(JSON.stringify([n.text, n.value, n.attrs, n.dataset, n.title]), forbiddenDebug);
+  }
+  return debugRows.textContent;
+}
+async function debugFixture() {
+  const data = structuredClone(snapshot);
+  const item = data.agents[0];
+  Object.assign(item.report, {
+    model: 'Untrusted Name', input: 'private_input', raw_reasoning: 'fixture-reasoning',
+    summary: 'fixture-summary@example.invalid', next_step: 'Bearer test-secret',
+    steps: [{ label: 'fixture-step', state: 'done', result: 'private-tool' }],
+  });
+  const app = await dashboard(new Map(), data);
+  const session = { ...run, id: debugRunId, slots: data.agents };
+  app.routes['/api/agent-runs'] = success({ runs: [session] });
+  app.routes['/api/agent-runs/' + debugRunId] = success({
+    run: session, events: [{ ...event, ...item, source: 'agent_direct' }],
+  });
+  app.ids['tab-logs'].click();
+  await settle();
+  assert.match(app.ids['direct-events'].textContent, /fixture-task/);
+  app.routes['/api/status'] = {
+    ok: false, status: 503, statusText: 'fixture-server-error',
+    json: async () => ({ error: 'fixture-error', message: 'Bearer test-secret' }),
+  };
+  await app.evaluate('refresh(true)');
+  return app;
+}
+
+test('debug displays safe timestamps, agent, state and error codes without raw payloads', async () => {
+  const app = await debugFixture();
+  const text = debugOutput(app);
+  assert.match(text, /\d{2}[.:]\d{2}[.:]\d{2}\s*lokal/);
+  assert.match(text, /Subagen 1/);
+  assert.match(text, /Laporan agen|Pembaruan status|Status berubah/);
+  assert.match(text, /Kiriman langsung/);
+  assert.match(text, /Bekerja|running/i);
+  assert.match(text, /HTTP 503/);
+  assert.ok(text.includes(debugRunId), 'the direct event must carry its valid run UUID');
+});
+
+test('denial purges debug history and errors, including pending success and failure responses', async () => {
+  const app = await debugFixture();
+  const { routes, evaluate, ids } = app;
+  assert.match(debugOutput(app), /503/);
+  let finishStatus, finishWork;
+  routes['/api/status'] = new Promise(resolve => { finishStatus = resolve; });
+  routes['/api/work'] = new Promise(resolve => { finishWork = resolve; });
+  const pending = [evaluate('refresh(true)'), evaluate('loadWork(true)')];
+  routes['/api/history'] = { status: 401 };
+  await evaluate('history()');
+  const privateHistory = /50[23]|Subagen 1|11111111-1111-4111|\d{2}[.:]\d{2}[.:]\d{2}\s*lokal/;
+  assert.doesNotMatch(ids.debugRows.textContent, privateHistory);
+  finishStatus(success(snapshot));
+  finishWork({ status: 502, statusText: 'fixture-late-failure' });
+  await Promise.all(pending);
+  await settle();
+  assertCleared(app);
+  assert.doesNotMatch(debugOutput(app), privateHistory);
+});
+
+test('debug compares snapshots in time order and ignores unreported MCP and invalid correlation text', async () => {
+ const app=await dashboard();
+ const {ids, evaluate,routes}=app;
+ const prior=structuredClone(snapshot);
+ prior.observed_at='2026-06-17T17:04:01Z';
+ prior.agents[0].state='queued';
+ routes['/api/history']=success({items:[snapshot,prior],cursor:null});
+ await evaluate('history()');
+ ids.debugKind.value='change';
+ const text=debugOutput(app);
+ assert.match(text,/Status berubah dari Menunggu/);
+ assert.match(text,/Bekerja/);
+ assert.equal(ids.debugRows.children.length,1);
+ ids.debugKind.value='issues';
+ evaluate("recordIssue('/api/work?note=fixture-private-tool',502,'fixture@example.invalid')");
+ assert.match(debugOutput(app),/HTTP 502/);
+ assert.equal(evaluate('correlation("Bearer test-secret")'), '');
+ assert.equal(evaluate('correlation("'+debugRunId+'")'),debugRunId);
+});

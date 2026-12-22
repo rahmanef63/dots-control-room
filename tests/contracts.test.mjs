@@ -131,3 +131,21 @@ test('schema foreign keys enforce atomic rollback and no DDL in requests',async 
   DB.prepare('INSERT INTO assignments(run_id,slot,task,ticket_digest) VALUES(?,?,?,?)').bind('missing',1,'x','unused'),
  ]));assert.equal((await DB.prepare('SELECT COUNT(*) n FROM runs').first()).n,0);
 });
+
+test('D1 metadata round-trip distinguishes available services from observed use and omits unreported fields', async t=>{
+ const {call}=tctx(t);
+ const snapshot=fixtureSnapshot('2026-01-01T00:00:00.000Z');
+ const available={label:'MCP tersedia',state:'done',result:'GitHub, Sites'};
+ snapshot.agents[0].report={model:'gpt-4o',reasoning_effort:'medium',steps:[available],unrecognized:'excluded fixture'};
+ assert.equal((await call('/api/status','POST',snapshot,sh)).status,200);
+ for(const route of ['/api/status','/api/history']){
+  const payload=await (await call(route)).json();
+  const item=(route==='/api/status'?payload:payload.items[0]).agents[0];
+  assert.deepEqual(item.report,{model:'gpt-4o',reasoning_effort:'medium',steps:[available]});
+ }
+ const {run,tickets}=await (await call('/api/agent-runs','POST',{title:'Synthetic reporting',tasks:['Read synthetic records']},rh)).json();
+ const direct={slot:1,seq:1,state:'running',report:{steps:[available],model:'gpt-4o',reasoning_effort:'medium'}};
+ assert.equal((await call('/api/agent-runs/'+run.id+'/reports','POST',direct,{...rh,'x-control-room-agent-ticket':tickets[0].ticket})).status,201);
+ const {events}=await (await call('/api/agent-runs/'+run.id)).json();
+ assert.deepEqual(events[0].report,{steps:[available]});
+});

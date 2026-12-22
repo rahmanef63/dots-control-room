@@ -4,6 +4,8 @@ Dasbor privat untuk menjawab tiga pertanyaan: siapa yang sedang bekerja, langkah
 
 Ini **template source**, bukan akun, Site, data, atau koneksi agent yang bisa diwarisi. Menambah tugas manual tidak menjalankan bot. Tidak ada riset, telemetry, akun demo produksi, pekerjaan terjadwal, atau sinkronisasi dari akun orang lain.
 
+**Membaca tampilan:** kuning menandai pekerjaan berjalan, hijau selesai, dan merah kendala/error; setiap warna dilengkapi label. Di detail agen, model, effort, **MCP digunakan**, dan **MCP tersedia** hanya muncul sesuai laporan. Tersedia tidak berarti pernah dipakai. Tab Riwayat memiliki **Log debug** berisi perubahan status dan kode kendala tanpa pesan mentah. [Cara pengirim melaporkan buktinya](docs/API.md#bukti-metadata-dan-log-debug).
+
 ## Coba di komputer sendiri
 
 Prasyarat: Node.js 24+. Tidak ada dependensi npm, database eksternal, atau API key.
