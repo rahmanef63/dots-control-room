@@ -1,0 +1,12 @@
+dist/
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+*.db
+*.sqlite*
+*.log
+*.har
+.openai/hosting.json
+.sites/
+.local/
