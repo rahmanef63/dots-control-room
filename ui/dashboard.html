@@ -46,7 +46,7 @@ button:disabled{opacity:.58;cursor:default}
 /* Only the selected screen scrolls. */
 .shell,.deck,.screen{min-width:0;min-height:0}
 .deck{overflow:hidden}
-.screen{height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding:8px;padding:clamp(14px,2vw,28px) var(--right) max(20px,env(safe-area-inset-bottom)) var(--left)}
+.screen{height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding:8px;padding:clamp(14px,2vw,20px) var(--right) max(14px,env(safe-area-inset-bottom)) var(--left)}
 .screen:focus-visible,.tabbar button:focus-visible,.rowbtn:focus-visible,.attention button:focus-visible{outline-offset:-3px}
 .topbar,.brand,.navr,.theme-control,.navr button,.view-switch,.view-switch button,.tabbar,.archivecheck,.managedactions,.stepmeta,.controls,.history-footer,.managehead,.managedrow,.sheethead,.kanban-card-top,.kanban-head{display:flex;gap:8px;align-items:center}
 .topbar,.tabbar{padding-inline:var(--left) var(--right);border-bottom:1px solid var(--line)}
@@ -61,7 +61,7 @@ button:disabled{opacity:.58;cursor:default}
 .tabbar{gap:clamp(10px,2vw,30px)}
 .tabbar button{border:none;border-radius:0;color:var(--dim);background:transparent;padding:8px 4px;font-size:.875rem}
 .tabbar [aria-selected=true]{box-shadow:inset 0 -2px var(--ink);font-weight:640;color:var(--ink)}
-.overview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;margin-bottom:18px}
+.overview{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;margin-bottom:12px}
 .view-head{display:contents}
 .overview h2{font-size:clamp(1.125rem,2.2vw,1.5rem);letter-spacing:-.035em}
 .view-switch{grid-column:2;grid-row:1/3;padding:3px;gap:3px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
@@ -71,11 +71,11 @@ button:disabled{opacity:.58;cursor:default}
 .observation br{display:none}
 #agentHealth{font-weight:560;color:var(--ink)}
 #motionToggle{background:transparent;border:0;min-height:32px;padding:4px;text-decoration:underline;text-underline-offset:3px;font-size:var(--caption)}
-.notice,.attention{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:14px;padding:10px 14px;border:1px solid var(--line);border-inline-start:3px solid var(--ink);border-radius:8px;background:var(--surface);font-size:var(--small)}
+.notice,.attention{display:flex;flex-wrap:wrap;gap:4px 18px;margin-bottom:12px;padding:10px 14px;border:1px solid var(--line);border-inline-start:3px solid var(--ink);border-radius:8px;background:var(--surface);font-size:var(--small)}
 .attention p{font-weight:620;line-height:2}.attention ul,.rows,.steps,.task-group ul{padding:0;list-style:none}
 .attention ul{flex:1 1 24rem;min-width:0;max-height:clamp(64px,16dvh,140px);overflow:auto;overscroll-behavior:contain}
 .attention li button{display:block;width:100%;text-align:left;padding:4px 6px;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px}
-.attention:has(button){padding-block:4px}.attention:has(button) p{line-height:44px}
+.attention:has(button){padding-block:2px}.attention:has(button) p{line-height:44px}
 .notice{color:var(--dim)}
 
 /* Comparison table and the common status indicators. */
@@ -100,24 +100,24 @@ button:disabled{opacity:.58;cursor:default}
 .tag.stale::before,.tag.unknown::before{display:none}
 
 /* Horizontal lanes for mixed states. A single group reflows across the viewport. */
-.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(15.5rem,1fr);align-items:start;gap:12px;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scroll-padding-inline:3px;padding:2px 2px 12px}
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(15.5rem,1fr);align-items:start;gap:12px;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scroll-padding-inline:3px;padding:4px}
 .kanban-column{min-width:0;border:1px solid var(--line);border-radius:var(--radius);padding:10px;background:var(--surface)}
-.kanban-head{justify-content:space-between;padding:2px 3px 12px}
+.kanban-head{justify-content:space-between;padding:2px 3px 10px}
 .kanban-head h3{font-size:.875rem;letter-spacing:-.012em}
 .kanban-head span{font:var(--caption)/1.5 var(--mono);padding:1px 6px;border:1px solid var(--line);border-radius:5px;color:var(--dim)}
 .kanban-column[data-state=running] .kanban-head span{background:var(--action);color:var(--on-action);border-color:var(--action)}
-.kanban-cards{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.kanban-cards{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 .kanban.single{grid-auto-columns:100%;overflow:visible}
 .kanban.single .kanban-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))}
-.kanban-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%;text-align:left;padding:13px;border-color:var(--line);background:var(--bg);font-weight:400;box-shadow:0 1px 2px #00000008}
+.kanban-card{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;text-align:left;padding:10px 12px;border-color:var(--line);background:var(--bg);font-weight:400;box-shadow:0 1px 2px #00000008}
 .kanban-card-top{justify-content:space-between;flex-wrap:wrap;gap:5px}
 .kanban-task{font-weight:620;font-size:.9375rem;line-height:1.4;letter-spacing:-.014em}
 .kanban-desc,.kanban-empty{font-size:var(--small);color:var(--dim)}
 .kanban-desc:not(.kanban-last){display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .kanban-last{font-size:var(--caption);font-weight:540}
 .kanban-steps{display:flex;flex-wrap:wrap;gap:4px;font-size:var(--caption);color:var(--dim)}
-.kanban-steps span{padding:2px 6px;border-radius:4px;background:var(--hover)}
-.kanban-meta{display:grid;gap:2px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.kanban-steps span{padding:2px 4px;border-radius:4px;background:var(--hover)}
+.kanban-meta{display:grid;gap:2px;margin-top:auto;padding-top:5px;border-top:1px solid var(--line)}
 .kanban-empty{padding:12px 3px;border-top:1px solid var(--line)}
 
 /* Work manager and history. */
@@ -169,22 +169,28 @@ dialog::backdrop{background:var(--veil)}
 .steps li::before{content:counter(step,decimal-leading-zero);position:absolute;top:7px;left:0;display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--dim);font:var(--caption)/1 var(--mono)}
 .steps li:not(:last-child)::after{content:"";position:absolute;top:34px;left:12px;bottom:0;width:1px;background:var(--line)}
 .steps [aria-current=step]::before{background:var(--action);color:var(--on-action);border-color:var(--action)}
-.compact-dialog,.sheet[data-compact=true]{inset:0;margin:auto;width:min(26rem,100% - 28px);max-width:none;height:auto;max-height:88vh;max-height:88dvh;border-width:1px;border-radius:12px}
+.compact-dialog,.sheet[data-compact=true]{inset:0;margin:auto;width:min(26rem,100% - 28px);max-width:none;height:fit-content;max-height:88vh;max-height:88dvh;border-width:1px;border-radius:12px}
 .compact-dialog{padding:20px}.compact-dialog p{margin-block:10px 20px;color:var(--dim)}
 .compact-dialog .managedactions{justify-content:flex-end}
 
 @media(max-width:960px){
- .agenttable th:nth-child(2){width:31%}.agenttable th:nth-child(3){width:21%}
+ .agenttable th:nth-child(1){width:15%}.agenttable th:nth-child(2){width:33%}.agenttable th:nth-child(3){width:20%}.agenttable th:nth-child(4){width:16%}
+ .task-note{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+ .agenttable .tag{padding-inline:6px}
+ .kanban:not(.single){grid-auto-columns:calc(50% - 15px)}
+ .kanban-column{scroll-snap-align:start}
  .view-switch{grid-row:1}.overview{gap:8px 12px}
  .observation{grid-column:1/-1}
 }
 @media(max-width:750px){
- .topbar{display:grid;grid-template-columns:minmax(0,1fr) 3rem 3rem 44px;gap:4px 6px}
- .navr{display:contents}.brand{grid-column:1/3}
- .theme-control{grid-column:3/5;grid-row:1;font-size:0;gap:0;justify-content:end}
- .theme-control select{font-size:var(--small);padding-inline:8px;width:100%}
- .statusline{font-size:var(--caption);margin:0}
- #refresh{grid-column:2/4;padding-inline:4px}
+ .topbar{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px 44px;grid-template-rows:auto auto;gap:0 6px}
+ .navr{display:contents}.brand{grid-area:1/1}.logo,.private,#refresh span{display:none}
+ .theme-control{grid-area:1/2/3/3;font-size:0;gap:0}
+ .theme-control select{font-size:var(--small);padding-inline:5px;width:100%}
+ .statusline{grid-area:2/1;font-size:var(--caption);margin:0}
+ #refresh{grid-area:1/3/3/4;padding-inline:0}
+ #connectionDetail{grid-area:1/4/3/5}
+ .navr svg{width:18px;height:18px}
  .view-switch button,#motionToggle{min-height:44px}
 }
 @media(max-width:700px){
@@ -192,11 +198,13 @@ dialog::backdrop{background:var(--veil)}
  .sheethead{padding:8px var(--right) 8px var(--left)}
  .sheetbody{padding:14px var(--right) max(22px,env(safe-area-inset-bottom)) var(--left)}
  .tabbar{justify-content:space-between;gap:6px}.tabbar button{flex:auto;padding-inline:4px}
- .overview{margin-bottom:12px}
+ .overview{margin-bottom:10px;row-gap:6px}
  .observation{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px}
- #freshness{grid-column:1/-1}#motionToggle{grid-area:1/2}
+ #freshness{grid-column:1;font-size:var(--caption)}#motionToggle{grid-area:1/2/3/3;max-width:6rem}
  .notice,.attention{padding:8px 10px;margin-bottom:12px}
- .attention:has(button) p{line-height:1.5;padding-top:4px}
+ .attention:has(button){align-items:center;gap:8px;flex-wrap:nowrap}
+ .attention:has(button) p{font-size:0;line-height:1}
+ .attention:has(button) p::before{content:"!";display:grid;place-items:center;color:var(--on-action);background:var(--action);font:650 12px/1 var(--body);width:16px;height:16px;border-radius:50%}
  .attention li button{padding-inline:2px}
  .agenttable,.agenttable tbody{display:block}
  .agenttable thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
@@ -209,28 +217,33 @@ dialog::backdrop{background:var(--veil)}
  .agenttable td:nth-child(4)::before,.agenttable td:nth-child(5)::before{display:block;font:var(--caption)/1.5 var(--body)}
  .agenttable td:nth-child(4)::before{content:"Update (lokal)"}
  .agenttable td:nth-child(5)::before{content:"Selesai (lokal)"}
- .kanban{grid-auto-columns:minmax(235px,78%);gap:10px}
- .kanban-column{scroll-snap-align:start}
+ .kanban:not(.single){grid-auto-columns:minmax(235px,78%);gap:10px}
  .panehead,.rowbtn,.controls,.managebody,.optchart,.history-footer{padding-inline:12px}
  #workForm :is(input,textarea,select){font-size:1rem}
 }
 @media(max-width:440px){
  .overview{column-gap:6px}.view-switch{padding:2px;gap:1px}
- .view-switch button{padding-inline:7px}.view-switch svg{display:none}
- .sheetbody dl>div{grid-template-columns:minmax(0,1fr);gap:3px}
+ .view-switch button{padding-inline:10px}.view-switch svg{display:none}
+ .sheetbody dl>div{grid-template-columns:minmax(0,1fr);gap:1px;padding:6px 0;font-size:.9375rem}
+ .sheetbody dt{font-size:var(--small)}
+ .sheetbody{padding-top:6px;gap:12px}
+ .kanban:not(.single){grid-auto-columns:calc(100% - 18px)}
+
  .rowbtn{grid-template-columns:minmax(0,1fr);gap:6px}.rowbtn .tag{justify-self:start}
 }
 @media(max-width:420px){
- .private{display:none}.overview h2{font-size:1.0625rem}
- .agenttable .tag{padding-inline:6px}
+ .overview h2{font-size:1.0625rem}
 }
 @media(max-width:22em){
- .overview{grid-template-columns:minmax(0,1fr)}
- .view-switch{grid-column:1;grid-row:auto;justify-self:stretch}
- .view-switch button{flex:1}
- .observation{grid-template-columns:repeat(2,minmax(0,1fr))}
- .topbar{grid-template-columns:minmax(0,1fr) 46px 46px 44px}
- .theme-control select{padding-inline:4px}
+ .topbar{grid-template-columns:minmax(0,1fr) 72px 44px 44px;column-gap:4px}
+ h1{font-size:.875rem;letter-spacing:-.035em}
+ .theme-control select{padding-inline:2px}
+ .overview h2{font-size:1rem}
+ .screen{padding-top:10px}
+ .view-switch button{padding-inline:9px}
+ .sheetbody dl>div{padding:5px 0}
+ .sheethead{padding-block:5px}
+ .sheet{scroll-padding-top:4.15rem}
 }
 @media(max-height:450px){
  .topbar{padding-block:3px;max-height:36dvh;overflow-y:auto}
@@ -247,11 +260,11 @@ dialog::backdrop{background:var(--veil)}
  :root:not([data-pause-motion=true]) :is(.agenttable,.kanban,.steps [aria-current=step]) .tag.running::before{animation:agent-spin .92s linear infinite}
  button,.agenttable tbody tr{transition:background-color .12s,border-color .12s}
 }
-@media(max-width:700px) and (prefers-reduced-motion:no-preference){.kanban:not(.single){scroll-snap-type:x proximity}}
+@media(max-width:960px) and (prefers-reduced-motion:no-preference){.kanban:not(.single){scroll-snap-type:x proximity}}
 @media(prefers-reduced-motion:reduce){.tag.running::before{border-right-color:currentColor}}
 :root[data-pause-motion=true] .tag.running::before{border-right-color:currentColor}
 </style></head><body>
-<header class="topbar"><div class="brand"><span class="logo" aria-hidden="true">D</span><h1>Dots Control Room</h1><span class="private">PRIVAT</span></div><div class="navr"><span id="connection" class="statusline" role="status">Menghubungkan…</span><label class="theme-control" for="theme">Tema <select id="theme"><option value="system">Sistem</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label><button id="refresh"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-3l2 2M20 4v5h-5M20 14a8 8 0 0 1-14 3l-2-2M4 20v-5h5"></path></svg>Cek ulang</button><button id="connectionDetail" aria-haspopup="dialog" aria-label="Detail koneksi" title="Detail koneksi"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5M12 8v.3"></path></svg></button></div></header>
+<header class="topbar"><div class="brand"><span class="logo" aria-hidden="true">D</span><h1>Dots Control Room</h1><span class="private">PRIVAT</span></div><div class="navr"><span id="connection" class="statusline" role="status">Menghubungkan…</span><label class="theme-control" for="theme">Tema <select id="theme"><option value="system">Sistem</option><option value="light">Terang</option><option value="dark">Gelap</option></select></label><button id="refresh" aria-label="Cek ulang" title="Cek ulang"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 14-3l2 2M20 4v5h-5M20 14a8 8 0 0 1-14 3l-2-2M4 20v-5h5"></path></svg><span>Cek ulang</span></button><button id="connectionDetail" aria-haspopup="dialog" aria-label="Detail koneksi" title="Detail koneksi"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5M12 8v.3"></path></svg></button></div></header>
 <main class="shell"><div class="tabbar" role="tablist" aria-label="Tampilan Control Room"><button type="button" role="tab" id="tab-agents" aria-controls="screen-agents" aria-selected="true" tabindex="0">Agen</button><button type="button" role="tab" id="tab-work" aria-controls="screen-work" aria-selected="false" tabindex="-1">Pekerjaan</button><button type="button" role="tab" id="tab-logs" aria-controls="screen-logs" aria-selected="false" tabindex="-1">Riwayat</button></div><div class="deck"><div role="tabpanel" class="screen" id="screen-agents" aria-labelledby="tab-agents" tabindex="0"><section class="overview"><div class="view-head"><h2>Pemantauan agen</h2><div class="view-switch" role="group" aria-label="Tampilan daftar agen"><button type="button" id="viewTable" aria-pressed="true" aria-controls="agentTableView"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM3 9h18M3 15h18M9 9v11.5"></path></svg>Table</button><button type="button" id="viewKanban" aria-pressed="false" aria-controls="agentBoard"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM7.5 7.5V14M12 7.5v9M16.5 7.5v4"></path></svg>Kanban</button></div></div><div class="observation"><span id="agentHealth" role="status">Belum ada status</span><br><span id="freshness">Belum ada laporan</span><br><button type="button" id="motionToggle" aria-pressed="false" hidden>Jeda animasi</button></div></section><section class="attention" id="attention" hidden aria-label="Butuh perhatian"><p>Butuh perhatian</p><ul id="attentionItems"></ul></section><p class="notice" id="warning" hidden role="status"></p><div class="agentbox" id="agentTableView"><table class="agenttable" role="table" aria-label="Koordinator dan subagen"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Agen</th><th scope="col" role="columnheader">Tugas</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Update (lokal)</th><th scope="col" role="columnheader">Selesai (lokal)</th></tr></thead><tbody id="agents" role="rowgroup"></tbody></table><p class="empty" id="agentEmpty">Belum ada laporan agen.</p></div><div id="agentBoard" class="kanban" role="region" tabindex="0" aria-label="Kanban status agen" hidden></div></div><div role="tabpanel" class="screen" id="screen-work" aria-labelledby="tab-work" tabindex="0" hidden><section class="pane" id="manageWork" aria-label="Daftar pekerjaan">
 <div class="panehead managehead"><div><h2>Daftar pekerjaan</h2><p>Item ini dicatat manual. Menyimpan item tidak menjalankan agen.</p></div><button id="addWork" type="button">Tambah item</button></div>
 <div class="managebody"><label class="archivecheck"><input id="showArchived" type="checkbox"> Tampilkan arsip</label>
@@ -352,6 +365,8 @@ el('closeSheet').addEventListener('click',()=>moveSheet(true));
 sheet.addEventListener('close',()=>{
  if(sheet.open||!opener)return;
  const origin=opener;resetSheet();
+ // The browser can restore focus before it dispatches the close event.
+ if(document.body&&document.activeElement!==document.body&&document.activeElement!==origin&&!sheet.contains(document.activeElement))return;
  restoreTrigger(origin,el('refresh').disabled?el('connectionDetail'):el('refresh'));
 });
 const selector=el('theme');
@@ -431,12 +446,14 @@ function agentName(it){return it.slot?'Subagen '+it.slot:'Koordinator'}
 function openAgent(it,stale,t,origin){
  detail(agentName(it),agentInfo(it,stale,t),[],origin,{stale,working:!stale&&it.state==='running',steps:it.report?.steps},it.slot);
 }
-function kanbanCard(it,t,stale){
+function kanbanCard(it,t,stale,single){
  const r=it.report||{},state=stale?'unknown':it.state;
  const card=create('button',undefined,'kanban-card');
  card.type='button';card.dataset.state=state;card.dataset.trigger='kanban:'+it.slot;card.setAttribute('aria-haspopup','dialog');
  const top=create('span',undefined,'kanban-card-top');
- top.append(create('strong',agentName(it)),pill(state,false));
+ top.append(create('strong',agentName(it)));
+ if(single)card.setAttribute('aria-describedby','unknownLaneTitle');
+ else top.append(pill(state,false));
  card.append(top,create('span',it.task||'Belum tercatat','kanban-task'));
  if(stale&&t&&it.state!=='unknown')card.append(create('span','Terakhir: '+labels[it.state],'kanban-desc kanban-last'));
  const summary=evidence(r);
@@ -445,11 +462,10 @@ function kanbanCard(it,t,stale){
   const counts=create('span',undefined,'kanban-steps');
   for(const [key,label] of [['done','Selesai'],['running','Aktif'],['queued','Menunggu'],['blocked','Terhambat']]){
    const count=r.steps.filter(step=>step.state===key).length;
-   if(!count)continue;
-   const historical=key==='running'&&state!=='running';
-   counts.append(create('span',historical?'Terakhir: '+count+' berjalan':count+' '+label));
+   if(!count||(key==='running'&&state!=='running'))continue;
+   counts.append(create('span',count+' '+label));
   }
-  card.append(counts);
+  if(counts.children.length)card.append(counts);
  }
  if(r.next_step)card.append(create('span','Berikut: '+r.next_step,'kanban-desc'));
  const meta=create('span',undefined,'kanban-meta'),finish=doneTime(r);
@@ -475,12 +491,14 @@ function drawKanban(all,t,stale){
    const col=create('section',undefined,'kanban-column');
    col.dataset.state=key;col.setAttribute('aria-label',name+' · '+items.length);
    const head=create('div',undefined,'kanban-head');
-   head.append(create('h3',name),create('span',String(items.length)));
+   const heading=create('h3',name);
+   if(onlyUnknown)heading.id='unknownLaneTitle';
+   head.append(heading,create('span',String(items.length)));
    const cards=create('div',undefined,'kanban-cards');
    col.append(head,cards);board.append(col);
    if(!items.length)cards.append(create('p','Tidak ada agen.','kanban-empty'));
    for(const it of items){
-    const card=kanbanCard(it,t,stale);
+    const card=kanbanCard(it,t,stale,onlyUnknown);
     cards.append(card);
     if(opened===card.dataset.trigger)openAgent(it,stale,t,card);
    }
@@ -508,13 +526,13 @@ function draw(){
   else for(const it of slots)agentRow(it,null,true);
   keepFocus(w,()=>w.replaceChildren(create('li',denied?accessMessage:'Belum ada laporan pekerjaan.','empty')));
   notice.hidden=!fail&&!denied;
-  notice.textContent=denied?'Akses perlu dikonfirmasi. Masuk dengan akun yang memiliki akses, lalu pilih Cek ulang.':'Sumber laporan tidak bisa dijangkau. Pilih Cek ulang untuk mencoba lagi.';
+  notice.textContent=denied?'Akses perlu dikonfirmasi. Masuk dengan akun yang memiliki akses, lalu muat ulang halaman.':'Sumber laporan tidak bisa dijangkau. Pilih Cek ulang untuk mencoba lagi.';
   attention.hidden=true;alist.replaceChildren();
   el('agentHealth').textContent=denied?'Akses dibatasi':'Status belum diketahui';
   return;
  }
  notice.hidden=fresh;
- notice.textContent=fresh?'':fail?'Koneksi terputus. Yang tampil adalah laporan terakhir.':'Laporan lebih dari 2 menit lalu. Status saat ini belum diketahui.';
+ notice.textContent=fresh?'':fail?'Koneksi terputus. Yang tampil adalah laporan terakhir.':'Laporan terakhir sudah lebih dari 2 menit.';
  const all=[{slot:0,task:'Koordinator',state:last.coordinator,report:last.coordinator_report},...last.agents],t=last.observed_at;
  const running=last.agents.filter(x=>x.state==='running').length,unknown=last.agents.filter(x=>x.state==='unknown').length;
  setText(el('agentHealth'),fresh&&unknown<last.agents.length?running+' dari '+last.agents.length+' subagen bekerja'+(unknown?' · '+unknown+' belum diketahui':''):'Status belum diketahui');

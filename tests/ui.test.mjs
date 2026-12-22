@@ -21,7 +21,7 @@ test('a stale report is exclusively unknown; idle and running remain distinguish
 });
 test('a stale running step cannot masquerade as current; unknown-only board hides all empty lanes',()=>{
  const c=section('function kanbanCard','function draw(){');
- assert.match(c,/historical=key==='running'&&state!=='running'/);assert.match(c,/Terakhir:/);
+ assert.ok(c.includes("if(!count||(key==='running'&&state!=='running'))continue"));assert.match(c,/Terakhir:/);
  assert.match(c,/onlyUnknown/);assert.match(c,/!items\.length&&\(onlyUnknown\|\|key==='unknown'\)/);
 });
 test('denied access clears private details, listeners and forms and rejects earlier fetch generations',()=>{
@@ -34,4 +34,9 @@ test('no client key for stored activity, no trackers or external font/analytics 
  const storage=[...html.matchAll(/localStorage\.setItem\(([^,]+),/g)].map(x=>x[1]);assert.equal(storage.length,3);
  assert.ok(!html.includes('sessionStorage'));assert.ok(!html.includes('indexedDB'));
  assert.match(html,/new EventSource\('\/api\/live'\)/);assert.match(html,/aria-label=/);
+});
+test('single unknown lane has an accessible heading; refresh stays named even on a narrow display',()=>{
+ assert.match(html,/heading\.id='unknownLaneTitle'/);assert.match(html,/aria-describedby','unknownLaneTitle'/);
+ assert.match(html,/<button id="refresh" aria-label="Cek ulang" title="Cek ulang">/);
+ assert.match(html,/@media\(max-width:22em\)/);assert.match(html,/height:fit-content/);
 });
