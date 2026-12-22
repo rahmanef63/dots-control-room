@@ -664,7 +664,7 @@ function connect(){
  };
 }
 
-el('refresh').onclick=()=>refresh(true);el('connectionDetail').onclick=()=>detail('Koneksi & sumber',[['Koneksi',el('connection').textContent],['Laporan agen',last?stamp(last.observed_at):'Belum ada laporan'],['MSO','Belum terhubung'],['Sumber status','Laporan yang dicatat, bukan pantauan semua sesi Dot.']],[],el('connectionDetail'));el('older').onclick=()=>history(true);el('slot').onchange=drawLogs;el('state').onchange=drawLogs;
+el('refresh').onclick=()=>refresh(true);el('connectionDetail').onclick=()=>detail('Koneksi & sumber',[['Koneksi',el('connection').textContent],['Laporan agen',last?stamp(last.observed_at):'Belum ada laporan'],['Sumber status','Laporan yang dicatat, bukan pantauan semua sesi Dot.']],[],el('connectionDetail'));el('older').onclick=()=>history(true);el('slot').onchange=drawLogs;el('state').onchange=drawLogs;
 setInterval(()=>{if(!document.hidden&&!connected&&!denied&&navigator.onLine!==false&&!renewalTimer)refresh()},5000);setInterval(()=>{if(!document.hidden)draw()},5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopStream()}else{draw();nextStream=0;refresh();connect()}});
 window.addEventListener('offline',()=>{if(denied)return;stopStream();fail=true;setConnection('Terputus');draw()});
