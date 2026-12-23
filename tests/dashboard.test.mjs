@@ -106,7 +106,7 @@ function trigger(node, key) {
   return found;
 }
 
-async function dashboard(storage = new Map(), data = snapshot, browserDefaults = false) {
+async function dashboard(storage = new Map(), data = snapshot, browserDefaults = false, streamTesting = false) {
   // The original regression suite asserts Indonesian labels. Test the English default separately.
   if(!browserDefaults&&!storage.has('dots.control-room.language'))storage.set('dots.control-room.language','id');
   const { doc, ids, root } = dashboardDOM();
@@ -119,10 +119,22 @@ async function dashboard(storage = new Map(), data = snapshot, browserDefaults =
     '/api/agent-runs/fixture-run': success({ run, events: [event] }),
     '/api/agent-runs/tasks/1': success({ tasks: [{ ...run, task: 'fixture-assignment', event }] }),
   };
-  const window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget() });
+  const channels=[],timers=new Map();let serial=0;
+  class FakeEventSource extends EventTarget {
+    constructor(url){super();assert.equal(url,'/api/live');channels.push(this);}
+    close(){this.closed=true;}
+    send(type,data){this.dispatchEvent(Object.assign(new Event(type),{data:JSON.stringify(data)}));}
+  }
+  const advance=ms=>{
+    clock.now+=ms;
+    for(const [key,timer] of [...timers])if(timer.at<=clock.now){timers.delete(key);timer.callback();}
+  };
+  const window = Object.assign(new EventTarget(), { matchMedia: () => new EventTarget(), ...(streamTesting?{EventSource:FakeEventSource}:{}) });
   const ctx = vm.createContext({
     window, document: doc, navigator: { onLine: true }, AbortSignal, queueMicrotask,
-    setInterval() {}, clearTimeout, setTimeout,
+    setInterval() {}, EventSource: FakeEventSource,
+    clearTimeout:streamTesting?(key=>timers.delete(key)):clearTimeout,
+    setTimeout:streamTesting?((callback,ms)=>{const key=++serial;timers.set(key,{callback,at:clock.now+ms});return key;}):setTimeout,
     Date: class extends Date { static now() { return clock.now; } },
     localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
     fetch: async (path, { method = 'GET' } = {}) => {
@@ -133,7 +145,7 @@ async function dashboard(storage = new Map(), data = snapshot, browserDefaults =
   });
   for (const script of scripts) script.runInContext(ctx);
   await settle();
-  return { ids, root, routes, clock, doc, evaluate: source => vm.runInContext(source, ctx) };
+  return { ids, root, routes, clock, doc, channels, advance, evaluate: source => vm.runInContext(source, ctx) };
 }
 
 test('Table and Kanban share slots, local timestamps, and the saved view', async () => {
@@ -666,4 +678,67 @@ test('short Astra identifiers are accepted without treating the name as evidence
   assert.equal(evaluate("reportMeta({model:'Astra 6.2 private'}).model"),'Not reported');
   assert.equal(evaluate("reportMeta({model:'Astra 6.2',reasoning_effort:'max'}).effort"),'max');
   assert.equal(evaluate("reportMeta({model:'Astra-6.3',reasoning_effort:'medium'}).model"),'Astra-6.3');
+});
+
+// Simulated transport; the actual Worker/DOM scripts run, but no network or wait.
+test('silent stream expires, polls and reconnects once; a late channel cannot overwrite state', async () => {
+  const app=await dashboard(new Map(), snapshot, false, true);
+  const {ids, routes, evaluate, clock, channels, advance}=app;
+  const fresh={...snapshot,observed_at:new Date(clock.now).toISOString()};
+  const first=channels[0];assert.ok(first);
+  first.send('pulse',{});assert.equal(evaluate('connected'),false);
+  first.send('snapshot',fresh);assert.equal(evaluate('connected'),true);
+  const draft='unfinished draft';ids.cmdInput.value=draft;
+  let reads=0,release;
+  Object.defineProperty(routes,'/api/status',{configurable:true,get(){reads++;return new Promise(ok=>{release=ok})}});
+  advance(20000);
+  assert.equal(first.closed,true);assert.equal(evaluate('connected'),false);
+  assert.equal(evaluate('fail'),true);assert.equal(reads,1);
+  assert.equal(trigger(ids.agentBoard,'kanban:1').dataset.state,'unknown');
+  assert.equal(evaluate('last.observed_at'),fresh.observed_at);
+  first.send('snapshot',{...fresh,observed_at:new Date(clock.now).toISOString(),coordinator:'done'});
+  assert.equal(evaluate('last.coordinator'),'idle');
+  release(success(fresh));await settle();
+  assert.equal(evaluate('fail'),false);
+  assert.equal(ids.cmdInput.value,draft);
+  advance(15000);
+  assert.equal(channels.length,2);
+  channels[1].send('snapshot',fresh);
+  assert.equal(evaluate('connected'),true);
+  // Stop the synthetic timers.
+  evaluate('stopStream()');
+});
+
+test('malformed nested snapshots never poison a valid feed, status poll or history', async () => {
+  const app=await dashboard(new Map(),snapshot,false,true);
+  const {ids,routes,evaluate,clock,channels}=app;
+  const current={...snapshot,observed_at:new Date(clock.now).toISOString()};
+  channels[0].send('snapshot',current);
+  await settle();
+  const malformed=structuredClone(current);
+  malformed.observed_at=new Date(clock.now+1).toISOString();
+  malformed.agents[0].report.steps=[null];
+  routes['/api/status']=success(malformed);
+  channels[0].send('snapshot',malformed);
+  await settle();
+  assert.equal(channels[0].closed,true);
+  assert.equal(evaluate('last.observed_at'),current.observed_at);
+  assert.equal(evaluate('last.agents[0].report.steps[0].label'),'fixture-step');
+  assert.equal(trigger(ids.agentBoard,'kanban:1').dataset.state,'unknown');
+  routes['/api/history']=success({items:[malformed],cursor:null});
+  await evaluate('history()');
+  assert.equal(evaluate('logs.has('+JSON.stringify(malformed.observed_at)+')'),false);
+  assert.equal(evaluate('historyError'),true);
+  evaluate('stopStream()');
+});
+
+test('pulse without first snapshot cannot prevent fallback; denial stops retries', async () => {
+ const {channels,evaluate,routes,advance}=await dashboard(new Map(),snapshot,false,true);
+ routes['/api/status']={status:403};
+ channels[0].send('pulse',{});advance(10000);
+ channels[0].send('pulse',{});advance(10000);
+ await settle();
+ assert.equal(channels[0].closed,true);assert.equal(evaluate('denied'),true);
+ assert.equal(evaluate('last'),null);advance(60000);
+ assert.equal(channels.length,1);
 });
