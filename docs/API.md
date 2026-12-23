@@ -25,7 +25,7 @@ Use the owner's usual signed-in browser for owner actions. Private Sites, not th
 | `GET /api/status` | Latest checkpoint, or JSON `null` if empty | Empty or stale data is not proof of inactivity. |
 | `POST /api/status` | 200 with `saved` and `observed_at` | JSON; `X-Control-Room-Update: checkpoint`. Later timestamp required; an identical **current** normalized retry returns `deduplicated:true`. Conflicting or older write: 409. |
 | `GET /api/history` | `{items,cursor}`, newest first | Up to 20 items. Pass the returned cursor back unchanged via `?cursor=…`; stop at `null`. |
-| `GET /api/live` | `text/event-stream`: `pulse`, `snapshot`, `renew` | First snapshot can be `null`. Reconnect after the short normal stream ends. No client-supplied revision/Last-Event-ID contract. |
+| `GET /api/live` | `text/event-stream`: `pulse`, `snapshot`, `renew` | First snapshot can be `null`. Reconnect after the short normal stream ends. The browser falls back to authenticated status reads after a malformed event, silent stream (20 seconds), or transport error. Invalid snapshots cannot replace the last complete valid report. No client-supplied revision/Last-Event-ID contract. |
 | `GET /api/work` | `{items:[…]}` active manual work | `?archived=1` returns only archived items. Not the same as checkpoint `work`. |
 | `POST /api/work` | 201 item + `Location` and quoted `ETag`; 200 for identical idempotent retry | JSON; `X-Control-Room-Work: 1`. Required `title` (nonblank, ≤100); optional `note` (≤500) and `state` (default `queued`). Optional UUID v4 `Idempotency-Key`. |
 | `GET /api/work/:id` | Current item + `ETag` | Includes `archived_at`, which is `null` for an active task. |

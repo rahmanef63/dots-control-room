@@ -1277,9 +1277,34 @@ async function readJSON(path,options={},retry=false){
  if(epoch!==accessEpoch)throw Error(accessMessage);
  return data;
 }
+// Validate the full normalized snapshot before touching any displayed state.
+const snapshotObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const snapshotString=(v,max)=>typeof v==='string'&&v.length<=max;
+const snapshotTime=v=>typeof v==='string'&&Number.isFinite(Date.parse(v));
+const snapshotStates=new Set(['queued','running','blocked','done','idle','unknown']);
+function validSnapshotReport(r){
+ if(r===undefined)return true;
+ if(!snapshotObject(r))return false;
+ for(const [k,max] of [['summary',180],['next_step',180],['model',45],['reasoning_effort',16]]){
+  if(r[k]!==undefined&&!snapshotString(r[k],max))return false;
+ }
+ for(const k of ['started_at','completed_at','completion_observed_at']){
+  if(r[k]!==undefined&&!snapshotTime(r[k]))return false;
+ }
+ return r.steps===undefined||(Array.isArray(r.steps)&&r.steps.length<=6&&r.steps.every(s=>
+  snapshotObject(s)&&snapshotString(s.label,100)&&['queued','running','blocked','done'].includes(s.state)&&
+  (s.result===undefined||snapshotString(s.result,100))&&(s.at===undefined||snapshotTime(s.at))));
+}
+function validSnapshot(v){
+ return v===null||(snapshotObject(v)&&snapshotTime(v.observed_at)&&snapshotStates.has(v.coordinator)&&
+  validSnapshotReport(v.coordinator_report)&&Array.isArray(v.agents)&&v.agents.length===6&&
+  v.agents.every((a,i)=>snapshotObject(a)&&a.slot===i+1&&snapshotStates.has(a.state)&&snapshotString(a.task,80)&&validSnapshotReport(a.report))&&
+  Array.isArray(v.work)&&v.work.length<=8&&v.work.every(w=>snapshotObject(w)&&snapshotStates.has(w.state)&&snapshotString(w.title,100)&&snapshotString(w.note,180)));
+}
 function apply(next){
+ if(!validSnapshot(next))throw Error(localize('Format respons tidak valid.'));
  if(next===null){clearSerial++;const changed=last!==null;last=null;return changed}
- if(next&&(!last||Date.parse(next.observed_at)>Date.parse(last.observed_at))){last=next;return true}
+ if(!last||Date.parse(next.observed_at)>Date.parse(last.observed_at)){last=next;return true}
  return false;
 }
 const history=async function loadHistory(more=false){
@@ -1291,6 +1316,7 @@ const history=async function loadHistory(more=false){
  try{
   const data=await readJSON('/api/history'+(more?'?cursor='+encodeURIComponent(cursor):''));
   if(epoch!==accessEpoch)return;
+  if(!snapshotObject(data)||!Array.isArray(data.items)||data.items.length>20||!data.items.every(v=>v!==null&&validSnapshot(v))||(data.cursor!==null&&!snapshotTime(data.cursor))){recordIssue('/api/history','format');throw Error(localize('Format respons tidak valid.'))}
   for(const v of data.items)logs.set(v.observed_at,v);
   if(more||!historyInitial||!requestedCursor&&logs.size<=data.items.length)cursor=data.cursor;
   historyInitial=true;historyError=false;
@@ -1311,6 +1337,7 @@ async function refresh(manual=false){
  try{
   const before=last,serial=clearSerial,snapshot=await readJSON('/api/status',{},manual);
   if(epoch!==accessEpoch)return;
+  if(!validSnapshot(snapshot)){recordIssue('/api/status','format');throw Error(localize('Format respons tidak valid.'))}
   const restoring=denied;
   denied=false;fail=false;
   setConnection(connected?localize('Koneksi langsung'):localize('Cek berkala'));
@@ -1330,27 +1357,54 @@ async function refresh(manual=false){
   if(epoch===accessEpoch){busy=false;el('refresh').disabled=false;draw()}
  }
 }
-let renewalTimer;
+let renewalTimer,streamWatchdog;
+// The Worker emits a pulse every 8 seconds and renews after roughly 24 seconds.
+// Bound silence even if the transport never delivers an error.
+const STREAM_SILENCE_MS=20000, STREAM_RETRY_MS=15000;
 function setText(node,value){if(node.textContent!==value)node.textContent=value}
 function setConnection(text){const info=el('connection');info.dataset.severity=[localize('Terputus'),localize('Gagal terhubung'),localize('Akses perlu dikonfirmasi')].includes(text)?'error':'neutral';setText(info,text)}
-function stopStream(){clearTimeout(renewalTimer);renewalTimer=undefined;stream?.close();stream=null;connected=false}
+function stopStream(){
+ clearTimeout(renewalTimer);renewalTimer=undefined;clearTimeout(streamWatchdog);streamWatchdog=undefined;
+ const old=stream;stream=null;connected=false;heard=false;old?.close();
+}
+function scheduleReconnect(delay){
+ nextStream=Date.now()+delay;
+ renewalTimer=setTimeout(()=>{renewalTimer=undefined;nextStream=0;connect()},delay);
+}
+function streamFailure(channel,code){
+ if(stream!==channel||denied)return;
+ recordIssue('/api/live',code);stopStream();fail=true;
+ setConnection(localize('Cek berkala'));draw();
+ scheduleReconnect(STREAM_RETRY_MS);refresh();
+}
+function watchStream(channel){
+ clearTimeout(streamWatchdog);
+ streamWatchdog=setTimeout(()=>streamFailure(channel,'network'),STREAM_SILENCE_MS);
+}
 function connect(){
  if(stream||document.hidden||!window.EventSource||denied||navigator.onLine===false||Date.now()<nextStream)return;
- const channel=new EventSource('/api/live');stream=channel;
- channel.addEventListener('pulse',()=>{if(stream!==channel||denied)return;connected=true;setConnection(localize('Koneksi langsung'))});
- channel.addEventListener('snapshot',e=>{if(stream!==channel||denied)return;try{if(apply(JSON.parse(e.data)))history();fail=false;draw()}catch{}});
+ clearTimeout(renewalTimer);renewalTimer=undefined;
+ const channel=new EventSource('/api/live');stream=channel;watchStream(channel);
+ channel.addEventListener('pulse',()=>{
+  if(stream!==channel||denied||!heard)return;
+  // Pulse alone cannot prove the initial snapshot arrived.
+  watchStream(channel);
+ });
+ channel.addEventListener('snapshot',e=>{
+  if(stream!==channel||denied)return;
+  let changed;try{changed=apply(JSON.parse(e.data))}catch{streamFailure(channel,'format');return}
+  heard=true;connected=true;watchStream(channel);fail=false;
+  setConnection(localize('Koneksi langsung'));draw();if(changed)history();
+ });
  channel.addEventListener('renew',()=>{
   if(stream!==channel||denied)return;
-  stopStream();nextStream=Date.now()+900;renewalTimer=setTimeout(()=>{renewalTimer=undefined;connect()},1000);
+  stopStream();setConnection(localize('Cek berkala'));scheduleReconnect(1000);
  });
- channel.onerror=()=>{
-  if(stream!==channel||denied)return;
-  recordIssue('/api/live','network');stopStream();nextStream=Date.now()+15000;setConnection(localize('Cek berkala'));refresh();
- };
+ channel.onerror=()=>streamFailure(channel,'network');
 }
 
 el('refresh').onclick=()=>refresh(true);el('connectionDetail').onclick=()=>detail(localize('Koneksi & sumber'),[[localize('Koneksi'),el('connection').textContent],[localize('Laporan agen'),last?stamp(last.observed_at):localize('Belum ada laporan')],...snapshotMeta(last),[localize('Preferensi effort'),localize('Max jika tersedia')],[localize('Sumber'),localize('Hanya data yang dicantumkan agen dalam laporan terakhir.')]],[],el('connectionDetail'));el('older').onclick=()=>history(true);el('slot').onchange=drawLogs;el('state').onchange=drawLogs;
-setInterval(()=>{if(!document.hidden&&!connected&&!denied&&navigator.onLine!==false&&!renewalTimer)refresh()},5000);setInterval(()=>{if(!document.hidden)draw()},5000);
+setInterval(()=>{if(!document.hidden&&!connected&&!denied&&navigator.onLine!==false)refresh()},5000);setInterval(()=>{if(!document.hidden)draw()},5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopStream()}else{draw();nextStream=0;refresh();connect()}});
 window.addEventListener('offline',()=>{if(denied)return;recordIssue('/api/live','network');stopStream();fail=true;setConnection(localize('Terputus'));draw()});
 window.addEventListener('online',()=>{nextStream=0;refresh();connect()});if(!window.EventSource)el('connection').textContent=localize('Mode cek berkala');
