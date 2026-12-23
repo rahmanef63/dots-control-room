@@ -1,8 +1,9 @@
-// Scan distributable text, optionally the staged and reachable Git trees. Never print matched values.
+// Audit distributable source, pinned demo media, the staged index and (optionally) reachable Git trees.
 import {readFile,readdir,lstat} from 'node:fs/promises';
-import {join,relative,resolve} from 'node:path';
+import {join,relative,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {mediaPaths,mediaSpec,verifyDemoMedia} from './share-media.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const strict=process.argv.includes('--source'), history=process.argv.includes('--history');
 if((strict&&history)||process.argv.slice(2).some(x=>!['--source','--history'].includes(x)))throw Error('Unknown privacy-scan option');
@@ -10,7 +11,7 @@ const roots=new Set(['.gitignore','README.md','LICENSE','package.json']);
 const dirs=new Set(['.openai','docs','drizzle','scripts','tests','ui','worker']);
 const allowed=p=>{
  if(markers.some(m=>p.toLowerCase().includes(m)))return false;
- if(roots.has(p))return true;
+ if(mediaSpec(p)||roots.has(p))return true;
  const [d,f,...rest]=p.split('/');
  if(rest.length||!dirs.has(d)||!f||f.startsWith('.')||!(/^[A-Za-z0-9_.-]+$/.test(f)))return false;
  if(d==='.openai')return f==='hosting.example.json';
@@ -39,6 +40,8 @@ const text=(bytes,path)=>{
   if(!v||Object.keys(v).sort().join(',')!=='d1,project_id'||v.project_id!=='<NEW_PRIVATE_SITE_ID>'||v.d1!=='DB')throw Error('Unsafe sample manifest');
  }
 };
+const maxBytes=p=>mediaSpec(p)?.size??1_000_000;
+const artifact=(bytes,p)=>mediaSpec(p)?verifyDemoMedia(bytes,p):text(bytes,p);
 const git=(args,binary=false)=>{
  const r=spawnSync('git',['-C',root,...args],{maxBuffer:24*1024*1024,...(binary?{}:{encoding:'utf8'})});
  if(r.status!==0)throw Error('Unable to verify Git tree');return r.stdout;
@@ -49,11 +52,12 @@ const isGit=top.status===0&&resolve(top.stdout.trim())===resolve(root);
 const seen=new Set();
 const inspectBlob=(mode,oid,p)=>{
  if(!['100644','100755'].includes(mode)||!allowed(p)||!(/^[a-f0-9]{40,64}$/.test(oid)))throw Error('Unexpected Git artifact');
+ if(mediaSpec(p)&&mode!=='100644')throw Error('Unexpected Git media mode');
  const key=oid+' '+p;if(seen.has(key))return;
  if(seen.size>=10000)throw Error('Git audit bound exceeded');
  seen.add(key);
- const len=Number(git(['cat-file','-s',oid]).trim());if(!Number.isSafeInteger(len)||len>1_000_000)throw Error('Oversized Git blob');
- text(git(['cat-file','blob',oid],true),p);
+ const len=Number(git(['cat-file','-s',oid]).trim());if(!Number.isSafeInteger(len)||len>maxBytes(p))throw Error('Oversized Git blob');
+ artifact(git(['cat-file','blob',oid],true),p);
 };
 if(isGit){
  for(const row of git(['ls-files','--stage','-z']).split('\0').filter(Boolean)){
@@ -63,14 +67,16 @@ if(isGit){
  }
 }
 async function source(path){
- const s=await lstat(path),p=relative(root,path);
+ const s=await lstat(path),p=relative(root,path).split(sep).join('/');
  if(s.isSymbolicLink())throw Error('Symlink not permitted');
  if(s.isDirectory()){
-  if(!dirs.has(p))throw Error('Unexpected source directory');
+  if(!dirs.has(p)&&p!=='docs/media')throw Error('Unexpected source directory');
   for(const n of await readdir(path))await source(join(path,n));return;
  }
  if(!s.isFile()||!allowed(p))throw Error('Unexpected source artifact');
- text(await readFile(path),p);count++;
+ if(s.size>maxBytes(p))throw Error('Oversized source artifact');
+ if(mediaSpec(p)&&(s.mode&0o111))throw Error('Executable media not permitted');
+ artifact(await readFile(path),p);count++;
 }
 for(const n of await readdir(root)){
  if(!strict&&['.git','dist','node_modules'].includes(n)){if((await lstat(join(root,n))).isSymbolicLink())throw Error('Unexpected local symlink');continue;}
@@ -78,6 +84,12 @@ for(const n of await readdir(root)){
 }
 for(const n of ['.gitignore','README.md','LICENSE','package.json','.openai/hosting.example.json']){
  const s=await lstat(join(root,n));if(!s.isFile()||s.isSymbolicLink())throw Error('Missing required distributable source');
+}
+// Detect broken or partial gallery bundles without requiring media for historical checkouts
+// and minimal standalone scanner fixtures which make no gallery claim.
+const readme=await readFile(join(root,'README.md'),'utf8');
+if(mediaPaths.some(p=>readme.includes(p)))for(const p of mediaPaths){
+ const s=await lstat(join(root,p));if(!s.isFile()||s.isSymbolicLink())throw Error('Missing required demo media');
 }
 if(history){
  if(!isGit)throw Error('History audit requires the exact Git checkout');

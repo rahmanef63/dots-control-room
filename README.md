@@ -4,6 +4,25 @@ A private progress board for work you give a ChatGPT Dot and its subagents. If y
 
 **The stable template (v18) reports work; it does not run it.** It shows checkpoints from a coordinator and up to six agents. A fresh install has no connection to your Dot, chats or apps. The local demo has example data; an empty hosted board means nothing has been reported yet.
 
+## See the stable board
+
+These captures show the **local v18 demo with synthetic tasks**, not a live account. The private v29 chat interface and its mention picker are not part of this download.
+
+**Table** shows who owns each task and what they last reported.
+
+![Stable v18 Table: the coordinator and six demo agent slots, with task and status in each row.](docs/media/agents-table.png)
+
+**Kanban** groups the same tasks by their reported state.
+
+![Stable v18 Kanban: the same demo tasks grouped by status, including blocked work.](docs/media/agents-kanban.png)
+
+<details>
+<summary>Watch the 12-second v18 walkthrough (animated GIF, 2.34 MiB)</summary>
+
+![An example blocked task opens to its next step; the view changes to Kanban, then History, and returns to Table.](docs/media/agent-walkthrough.gif)
+
+</details>
+
 ## What you can do today
 
 - **Find the agent that needs you.** Table and Kanban show the same checkpoint. Open a row or card to see its reported steps, results and next step; on a phone the details open in a drawer. If nobody sends a new checkpoint for 120 seconds, current status changes to **Unknown**, not **Done** or **Idle**. The last report stays in History.
