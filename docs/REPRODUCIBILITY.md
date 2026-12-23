@@ -8,11 +8,24 @@ Start from the new unconfigured source directory in [Setup](SETUP.md). Use a dis
 | --- | --- | --- |
 | Contracts and UI | `npm test` | The Worker builds; request/response, SQL fixture and UI logic work in the tested local runtime. No real Sites sign-in, billing or D1 service is involved. |
 | Share hygiene | `npm run privacy` on the unconfigured distributable | The checker did not match known private markers in its allowed files. It cannot clear Git history, prove provenance, or certify that secrets are absent. |
-| Local build | `npm run build` | Produces `dist/server/index.js` and ordered SQL in `dist/drizzle/`. There is no hosted manifest unless an instance manifest was supplied. |
-| Preview | `npm run dev`; then open the printed loopback URL | The page says DEMO; local `/api/status` starts with six synthetic slots. Unlike a new hosted DB, local preview seeds a fixture. Stop with Ctrl+C. |
-| Unconfigured hosted build | `npm run build:hosted` **before** writing any real manifest | The command **must fail**. This is an expected protection, not proof of a broken download. Copying the literal placeholder unchanged must also fail. |
+| Local build | `npm run build` | Produces `dist/server/index.js` and ordered SQL in `dist/drizzle/`. The local build never reads a private source manifest and removes any prior manifest from its output. `dev` and `test` also use the local build. |
+| Preview | `npm run dev`; then open the printed loopback URL | The three primary views open: Chat, Agents and History; the local fixture contains synthetic data. Unlike a new hosted DB, local preview seeds a fixture. Stop with Ctrl+C. |
+| Unconfigured hosted build | `npm run build:hosted` **before** writing any real manifest | The command **must fail**. The hosted build accepts only `project_id` and `d1: "DB"`; it rejects missing, placeholder or extra fields instead of silently dropping configuration. It does not modify platform settings or deploy. |
 
-The demo does not read your real chats, start agents, call connected apps or persist records between restarts. A second copy started elsewhere has its own temporary data.
+On loopback, `GET /api/chat` reports `mode: "demo"`. A message to the local coordinator returns an explicitly simulated reply; the peer stays unpaired. The demo does not read your real chats, start agents, upload files, call connected apps or persist records between restarts. A second copy started elsewhere has its own temporary data.
+
+### Verify the public v29 workspace
+
+For the chat contract and demo data alone, run these from the repository root. They use isolated SQLite fixtures and neither call a model nor connect a peer.
+
+```sh
+npm run build
+node --test tests/chat.test.mjs tests/demo-fixture.test.mjs
+```
+
+The **Keyboard review** fixture links to its own run (two assignments, five updates); **Handoff notes** has no such link. Use the [loopback chat walkthrough](examples.md#5-inspect-the-local-chat-then-create-one-synthetic-exchange) to verify a local reply, retry the same request and confirm that the original session still contains only two messages. By contrast, a hosted-mode fixture starts empty: the owner can create a session, but sending is unavailable. This does not test a hosted provider, a live runner or any external participant.
+
+For optional visual acceptance, a separately installed Playwright and a Chromium that supports its sandbox are needed. Make Playwright resolvable by Node, build locally, then run `node scripts/check-demo-browser.mjs --deep`. The checks route synthetic requests through the built Worker and block external network access. They are not an account or hosting test; do not disable a browser sandbox to make them run.
 
 ### Optional: check hosted packaging entirely offline
 
@@ -52,5 +65,5 @@ On the v18 source baseline the clean-room check passed on **Linux, Node 24.24.0,
 
 - Confirm it is **your new private Site**, authenticated only through trusted Sites ingress, with an independent D1 `DB` and the signed-in owner configured securely. A build, a status code from the home page, or a local fixture is not enough.
 - Confirm the authenticated owner can read it, a fresh `GET /api/status` returns `null`, and signed-out/unauthorized callers cannot read the timeline. A platform sign-in screen and an application 401/403 are not the same. Record which boundary actually denied access. Do not invite another user for this test.
-- In the actual owner UI, check Table/Kanban, language, theme and History. A checkpoint older than 120 seconds must no longer appear current. If authorized to persist synthetic data, also test a checkpoint, stream update, work CRUD/archive/restore and history. Exercise a scoped reporter only in a separately authorized setup; leave it disabled otherwise.
+- In the actual owner UI, check Chat, the selected-chat inspector, the two Agents views (Table/Kanban), language, theme and History. The hosted chat state should return `mode: "unconfigured"`, `send: false` under `capabilities`, and no working peer or external attachment route. An empty session created with owner permission is not a dispatched request. A checkpoint older than 120 seconds must no longer appear current. If authorized to persist synthetic data, also test a checkpoint, stream update, work CRUD/archive/restore and history. Exercise a scoped reporter only in a separately authorized setup; leave it disabled otherwise.
 - Record environment, build/test result and the exact checks performed without IDs, tickets, raw request bodies or credentials. Mark unchecked items pending; do not use a second account, public endpoint or production data to manufacture a passing test.

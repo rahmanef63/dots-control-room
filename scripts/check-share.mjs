@@ -3,29 +3,31 @@ import {readFile,readdir,lstat} from 'node:fs/promises';
 import {join,relative,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
-import {mediaPaths,mediaSpec,verifyDemoMedia} from './share-media.mjs';
+import {mediaGalleries,mediaSpec,verifyDemoMedia} from './share-media.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const strict=process.argv.includes('--source'), history=process.argv.includes('--history');
 if((strict&&history)||process.argv.slice(2).some(x=>!['--source','--history'].includes(x)))throw Error('Unknown privacy-scan option');
 const roots=new Set(['.gitignore','README.md','LICENSE','package.json']);
-const dirs=new Set(['.openai','docs','drizzle','scripts','tests','ui','worker']);
-const allowed=p=>{
- if(markers.some(m=>p.toLowerCase().includes(m)))return false;
- if(mediaSpec(p)||roots.has(p))return true;
- const [d,f,...rest]=p.split('/');
- if(rest.length||!dirs.has(d)||!f||f.startsWith('.')||!(/^[A-Za-z0-9_.-]+$/.test(f)))return false;
- if(d==='.openai')return f==='hosting.example.json';
- if(d==='docs')return ['API.md','DATA.md','SECURITY.md','SETUP.md','PUBLIC_RELEASE.md','REPRODUCIBILITY.md','TRIGGERS.md','examples.md'].includes(f)||/^openapi\.(?:ya?ml|json)$/i.test(f);
- if(d==='drizzle')return /\.sql$/i.test(f);
- if(d==='ui')return /\.(?:html|css|mjs|js)$/i.test(f);
- return /\.m?js$/i.test(f);
+// Explicit source inventory: even innocently named scripts can contain private
+// fixtures. Review every new path. Historical public paths must stay covered.
+const reviewed={
+ '.openai':['hosting.example.json'],
+ docs:['API.md','DATA.md','DESIGN.md','SECURITY.md','SETUP.md','PUBLIC_RELEASE.md','REPRODUCIBILITY.md','TRIGGERS.md','examples.md','openapi.yaml'],
+ drizzle:['0000_initial.sql','0001_chat.sql'],
+ ui:['dashboard.html'],
+ worker:['main.mjs','chat.mjs'],
+ scripts:['build.mjs','check-share.mjs','share-media.mjs','preview.mjs','run-preference.mjs','demo-fixture.mjs','check-demo-browser.mjs'],
+ tests:['contracts.test.mjs','dashboard.test.mjs','run-preference.test.mjs','security-release.test.mjs','share-privacy.test.mjs','sqlite-fixture.mjs','ui.test.mjs','build-private-boundary.test.mjs','chat.test.mjs','demo-fixture.test.mjs'],
 };
+const dirs=new Set(Object.keys(reviewed));
+const knownPaths=new Set([...roots,...Object.entries(reviewed).flatMap(([dir,names])=>names.map(name=>dir+'/'+name))]);
+const allowed=p=>!markers.some(m=>p.toLowerCase().includes(m))&&(knownPaths.has(p)||Boolean(mediaSpec(p)));
 const markers=(process.env.DOTS_PRIVATE_MARKERS||'').split('\n').map(x=>x.trim().toLowerCase()).filter(x=>x.length>=3);
 const patterns=[/\b(?:gh[pousr]_[a-z0-9]{25,}|github_pat_[a-z0-9_]{25,}|sk-[a-z0-9_-]{25,}|AKIA[A-Z0-9]{16})\b/i,
- /-----BEGIN (?:\w+ )?PRIVATE KEY-----/,/\b(?:libfile|file|proj|user|appgprj|appgver|ccarenv|TaskTopic|TaskItem)_[a-z0-9_~-]{16,}\b/i,
+ /-----BEGIN (?:\w+ )?PRIVATE KEY-----/,/\b(?:libfile|file|proj|user|appgprj|appgver|ccarenv|TaskTopic|TaskItem|Sentinel)_[a-z0-9_~-]{16,}\b/i,
  /https?:\/\/[^ /"'\x60]+\.chatgpt\.site\b/i,/(?:^|\s)Bearer\s+[a-z0-9._~+/-]{16,}/i,
  /\beyJ[a-z0-9_-]{15,}\.eyJ[a-z0-9_-]{10,}\.[a-z0-9_-]{10,}\b/i,/data:image\/[a-z0-9.+-]+;base64,/i,
- /\/(?:workspace\/scratch|home\/agent|mnt\/c\/Users)\//i];
+ /(?:\/(?:workspace\/scratch|home\/agent|mnt\/c\/Users|Users)\/|[A-Za-z]:[\\/]+Users[\\/]+)/i];
 const email=/\b[\w.%+-]+@(?:[a-z0-9-]+\.)+[a-z]{2,}\b/ig;
 const okayEmail=address=>/(?:@example\.(?:invalid|com|org|net)|@users\.noreply\.github\.com)$/i.test(address);
 const text=(bytes,path)=>{
@@ -41,7 +43,11 @@ const text=(bytes,path)=>{
  }
 };
 const maxBytes=p=>mediaSpec(p)?.size??1_000_000;
-const artifact=(bytes,p)=>mediaSpec(p)?verifyDemoMedia(bytes,p):text(bytes,p);
+const artifact=(bytes,p)=>{
+ // Executable and documentation filenames are part of the shared content too.
+ text(Buffer.from(p),'relative-filename');
+ return mediaSpec(p)?verifyDemoMedia(bytes,p):text(bytes,p);
+};
 const git=(args,binary=false)=>{
  const r=spawnSync('git',['-C',root,...args],{maxBuffer:24*1024*1024,...(binary?{}:{encoding:'utf8'})});
  if(r.status!==0)throw Error('Unable to verify Git tree');return r.stdout;
@@ -88,7 +94,11 @@ for(const n of ['.gitignore','README.md','LICENSE','package.json','.openai/hosti
 // Detect broken or partial gallery bundles without requiring media for historical checkouts
 // and minimal standalone scanner fixtures which make no gallery claim.
 const readme=await readFile(join(root,'README.md'),'utf8');
-if(mediaPaths.some(p=>readme.includes(p)))for(const p of mediaPaths){
+const linkedMedia=[...readme.matchAll(/!\[[^\]\n]*\]\(\s*(?:\.\/)?([^\s)]+)[^)]*\)/g)].map(m=>m[1]);
+const linkedLocalMedia=[...readme.matchAll(/\]\(\s*(?:\.\/)?(docs\/media\/[^\s)]+)[^)]*\)/g)].map(m=>m[1]);
+if(/<\s*(?:img|picture|video|source|object|embed|iframe)\b/i.test(readme)||/!\[[^\]\n]*\][ \t]*\[/u.test(readme)||
+   [...linkedMedia,...linkedLocalMedia].some(p=>!mediaSpec(p)))throw Error('README image is not approved local demo media');
+for(const group of mediaGalleries)if(group.some(p=>linkedLocalMedia.includes(p)))for(const p of group){
  const s=await lstat(join(root,p));if(!s.isFile()||s.isSymbolicLink())throw Error('Missing required demo media');
 }
 if(history){
@@ -98,8 +108,13 @@ if(history){
  if(commits.length>2000)throw Error('History audit bound exceeded');
  for(const commit of commits){
   // Author identity will become public and requires manual owner review. Check known private markers and credential patterns in metadata.
-  const met=git(['show','-s','--format=%an%n%ae%n%cn%n%ce%n%B',commit]);
-  text(Buffer.from(met),'commit-metadata');
+  const fields=git(['show','--no-notes','--no-show-signature','-s','--format=%an%x00%ae%x00%cn%x00%ce%x00%B',commit]).split('\0');
+  if(fields.length!==5)throw Error('Unexpected Git metadata');
+  // GitHub uses its own public no-reply identity to sign merge commits created
+  // through its website. Exempt only that *committer field*, never an author,
+  // message, source file, or another address at the same domain.
+  if(fields[2]==='GitHub' && fields[3]===['noreply','github.com'].join('@'))fields[3]='';
+  text(Buffer.from(fields.join('\n')),'commit-metadata');
   for(const row of git(['ls-tree','-r','-z',commit]).split('\0').filter(Boolean)){
    const tab=row.indexOf('\t');if(tab<0)throw Error('Invalid tree record');const meta=row.slice(0,tab),p=row.slice(tab+1);const [mode,type,oid]=meta.split(' ');
    if(type!=='blob'||!p)throw Error('Unexpected historical artifact');

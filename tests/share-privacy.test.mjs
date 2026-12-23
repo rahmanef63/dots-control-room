@@ -32,6 +32,12 @@ test('TRIGGERS guide is allowed by exact path only and is still scanned for priv
  const result=run(['--source'],{DOTS_PRIVATE_MARKERS:marker});
  assert.notEqual(result.status,0);assert.ok(!(result.stdout+result.stderr).includes(marker));
 }));
+test('only the reviewed normative design file path is admitted',async()=>fixture(async(root,run)=>{
+ await writeFile(join(root,'docs','DESIGN.md'),'# Local interface contract');
+ assert.equal(run(['--source']).status,0);
+ await writeFile(join(root,'docs','DESIGN.local.md'),'# Unreviewed notes');
+ assert.notEqual(run(['--source']).status,0);
+}));
 test('known marker in a real file is rejected without echoing its value',async()=>fixture(async(root,run)=>{
  const marker=['synthetic','confidential','owner'].join('-');await writeFile(join(root,'docs','API.md'),marker);
  const r=run(['--source'],{DOTS_PRIVATE_MARKERS:marker});assert.notEqual(r.status,0);assert.ok(!(r.stdout+r.stderr).includes(marker));
@@ -44,6 +50,29 @@ test('history mode detects text deleted from HEAD without printing the marker',a
  await rm(join(root,'docs','API.md'));git('add','-A');git('commit','-qm','remove fixture');
  assert.equal(run([],{DOTS_PRIVATE_MARKERS:marker}).status,0);
  const r=run(['--history'],{DOTS_PRIVATE_MARKERS:marker});assert.notEqual(r.status,0);assert.ok(!(r.stdout+r.stderr).includes(marker));
+}));
+
+test('GitHub web-merge no-reply is allowed only as the exact system committer, not in source or the commit message',async()=>fixture(async(root,run)=>{
+ const service=['noreply','github.com'].join('@');
+ const synth=['fixture','example.invalid'].join('@');
+ const git=(args,env={})=>assert.equal(spawnSync('git',['-C',root,...args],{encoding:'utf8',env:{...process.env,GIT_AUTHOR_NAME:'Synthetic Fixture',GIT_AUTHOR_EMAIL:synth,GIT_COMMITTER_NAME:'GitHub',GIT_COMMITTER_EMAIL:service,...env}}).status,0);
+ git(['init','-q']);git(['add','.']);git(['commit','-qm','public merge example']);
+ assert.equal(run(['--history']).status,0);
+ await writeFile(join(root,'docs','API.md'),service);assert.notEqual(run().status,0);
+ await rm(join(root,'docs','API.md'));git(['commit','--allow-empty','-qm','unrelated release note'],{GIT_COMMITTER_NAME:'Some other committer'});
+ assert.notEqual(run(['--history']).status,0);
+ git(['commit','--allow-empty','--amend','-qm','release note '+service]);
+ assert.notEqual(run(['--history']).status,0);
+ git(['commit','--allow-empty','--amend','-qm','safe note'],{GIT_COMMITTER_EMAIL:['not-the-service','github.com'].join('@')});
+ assert.notEqual(run(['--history']).status,0);
+ git(['commit','--allow-empty','--amend','--reset-author','-qm','safe note'],{GIT_AUTHOR_NAME:'GitHub',GIT_AUTHOR_EMAIL:service});
+ assert.notEqual(run(['--history']).status,0);
+}));
+test('unreviewed source files or private-looking source filenames cannot be published',async()=>fixture(async(root,run)=>{
+ const token='proj_'+'synthetic'.repeat(3);
+ await writeFile(join(root,'scripts',token+'.mjs'),'// harmless body');
+ const reply=run(['--source']);assert.notEqual(reply.status,0);assert.ok(!(reply.stderr+reply.stdout).includes(token));
+ await rm(join(root,'scripts',token+'.mjs'));await writeFile(join(root,'scripts','local-only.mjs'),'// unreviewed, even if ordinary text');assert.notEqual(run(['--source']).status,0);
 }));
 
 const reviewedGallery = [
@@ -91,6 +120,15 @@ test('the three reviewed images pass from their precise gallery paths; mutations
  await rm(join(root,reviewedGallery[2]));assert.notEqual(run(['--source']).status,0);
 }));
 
+test('README image links fail closed when the file is external or has no reviewed pin',async()=>fixture(async(root,run)=>{
+ const dest=join(root,'README.md');
+ const remote=['https://example.invalid','demo.png'].join('/');
+ for(const markup of ['![Synthetic example](docs/media/not-reviewed.png)','![External]('+remote+')','<img src="'+remote+'">','![Reference][demo]\n\n[demo]: '+remote,'[Unreviewed download](docs/media/not-reviewed.png)']){
+  await writeFile(dest,markup);
+  const result=run(['--source']);assert.notEqual(result.status,0);assert.match(result.stderr,/approved local demo media/);
+ }
+}));
+
 test('a modified image staged in Git fails even when the working-tree copy is clean',async()=>fixture(async(root,run)=>{
  const git=(...args)=>assert.equal(spawnSync('git',['-C',root,...args],{encoding:'utf8'}).status,0);
  git('init','-q');await mkdir(join(root,'docs/media'));
@@ -100,8 +138,30 @@ test('a modified image staged in Git fails even when the working-tree copy is cl
  const result=run([]);assert.notEqual(result.status,0);assert.match(result.stderr,/digest/);
 }));
 
-test('README gallery links to the published local fixtures, including two non-animated alternatives',async()=>{
- const readme=await readFile(new URL('../README.md',import.meta.url),'utf8');
- for(const path of reviewedGallery)assert.ok(readme.includes(']('+path+')'));
- assert.ok(/<details>[\s\S]*agent-walkthrough\.gif[\s\S]*<\/details>/u.test(readme));
+const currentGallery = ['public-chat.png','public-inspector.png','public-agents-table.png','public-agents-kanban.png','public-history.png','public-workflow.gif'].map(f=>'docs/media/'+f);
+test('current and historical media remain pinned separately; files match approved hashes, dimensions and frame counts',async()=>{
+ const {mediaGalleries,mediaSpec,verifyDemoMedia}=await import('../scripts/share-media.mjs');
+ assert.equal(mediaGalleries.length,2);
+ assert.deepEqual([...mediaGalleries[0]].sort(),[...reviewedGallery].sort());
+ assert.deepEqual([...mediaGalleries[1]].sort(),[...currentGallery].sort());
+ for(const path of [...reviewedGallery,...currentGallery]){
+  const content=await readFile(galleryUrl(path));const spec=mediaSpec(path);
+  assert.equal(content.length,spec.size,path);verifyDemoMedia(content,path);
+  if(path.endsWith('public-workflow.gif')){assert.ok(spec.size<4_000_000);assert.ok(spec.frames>1);}
+ }
 });
+test('the README displays the current synthetic chat, inspector, agent views and history, not the historical walkthrough',async()=>{
+ const readme=await readFile(new URL('../README.md',import.meta.url),'utf8');
+ const embeds=new Set([...readme.matchAll(/!\[[^\]\n]*\]\(([^)]+)\)/g)].map(m=>m[1]));
+ for(const path of currentGallery)assert.ok(embeds.has(path),path);
+ for(const path of reviewedGallery)assert.ok(!embeds.has(path),path); // Historical download links are fine.
+ assert.ok(/<details>[\s\S]*public-workflow\.gif[\s\S]*<\/details>/u.test(readme));
+});
+test('the source only permits the two placeholder bindings and no instance hosting registration',async()=>fixture(async(root,run)=>{
+ const manifest=join(root,'.openai','hosting.example.json'), base={project_id:'<NEW_PRIVATE_SITE_ID>',d1:'DB'};
+ for(const value of [{...base,project_id:'my-synthetic-instance'},{...base,r2:'SAMPLE_BUCKET'},{...base,owner:'fixture'}]){
+  await writeFile(manifest,JSON.stringify(value));const res=run(['--source']);assert.notEqual(res.status,0);assert.match(res.stderr,/Unsafe sample manifest/);
+ }
+ await writeFile(manifest,JSON.stringify(base));await writeFile(join(root,'.openai','hosting.json'),'{}');
+ assert.notEqual(run(['--source']).status,0);
+}));

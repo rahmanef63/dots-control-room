@@ -8,9 +8,27 @@ const pins = new Map([
     sha256:'b164071423edbd0154e403e1b970e1a071aee14d9a6769bc58db8e213e0f428f'}],
   ['docs/media/agent-walkthrough.gif', {format:'gif',size:2454578,width:936,height:637,frames:93,
     sha256:'4508787b52b040b6a1fb617c469308f5542371c74f0d0104e772d9559ef78761'}],
+  ['docs/media/public-chat.png', {format:'png',size:128431,width:1440,height:900,frames:1,
+    sha256:'aa0065284af69ee6651110fc8c56bba7701009f7d3eb9ae79a3b37e4b9de9818'}],
+  ['docs/media/public-inspector.png', {format:'png',size:42696,width:390,height:844,frames:1,
+    sha256:'eab03d386d7e72df7c29c17915bcdeef349ce990f06960e108704c078852d7dd'}],
+  ['docs/media/public-agents-table.png', {format:'png',size:159482,width:1440,height:900,frames:1,
+    sha256:'d04b2af666e9ed42683e01f7a103f4ea87c2dee709dcdab0404718458671f618'}],
+  ['docs/media/public-agents-kanban.png', {format:'png',size:169159,width:1440,height:900,frames:1,
+    sha256:'16701a7ea3b3ef93f158677162e51fe5de8ee12b313771f14b9736d0cfc2759d'}],
+  ['docs/media/public-history.png', {format:'png',size:147590,width:1440,height:900,frames:1,
+    sha256:'a03fabf2fef9faa5ef3d2fd93dbad9e7326fb7c019c4cd981a33139fb1084f4f'}],
+  ['docs/media/public-workflow.gif', {format:'gif',size:301582,width:960,height:600,frames:78,
+    sha256:'67d486464e83dee7081aa5e0f27bbecfbec2d2a0e5078718eceb0f3e4cbb9ac8'}],
 ]);
 for (const spec of pins.values()) Object.freeze(spec);
 export const mediaPaths = Object.freeze([...pins.keys()]);
+// A current README can present one reviewed generation while older artifacts
+// remain pinned for checks against the same repository's public history.
+export const mediaGalleries = Object.freeze([
+  Object.freeze(mediaPaths.filter(path=>!path.startsWith('docs/media/public-'))),
+  Object.freeze(mediaPaths.filter(path=>path.startsWith('docs/media/public-'))),
+].filter(group=>group.length));
 export function mediaSpec(path) { return pins.get(path); }
 
 const malformed = () => { throw Error('Unexpected demo media format or metadata'); };

@@ -367,6 +367,9 @@ test('missing first snapshot preserves row order when the coordinator reports', 
 
 test('Arrow/Home navigation and Escape recover the newly rendered card', async () => {
   const { ids, clock, evaluate } = await dashboard();
+  assert.equal(ids['screen-chat'].hidden, false);
+  ids['tab-agents'].click();
+  await settle();
   const key = (node, value) => node.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { key: value }));
   key(ids.viewTable, 'ArrowRight');
   assert.equal(ids.agentBoard.hidden, false);
@@ -383,7 +386,8 @@ test('Arrow/Home navigation and Escape recover the newly rendered card', async (
   key(ids['tab-agents'], 'End');
   assert.equal(ids['screen-logs'].hidden, false);
   key(ids['tab-logs'], 'Home');
-  assert.equal(ids['screen-agents'].hidden, false);
+  assert.equal(ids['screen-chat'].hidden, false);
+  assert.equal(ids['screen-agents'].hidden, true);
 });
 
 test('a live clear takes precedence over an earlier in-flight status poll', async () => {
@@ -432,6 +436,8 @@ test('drawer, side sheet and motion preferences use the same accessible close pa
   for (const [mobile, reduced, paused] of [[true,false,false],[false,false,false],[true,true,false],[false,false,true]]) {
     const storage = new Map([['dots.control-room.pause-motion', paused ? '1' : '0']]);
     const { ids, evaluate } = await dashboard(storage);
+    ids['tab-agents'].click();
+    await settle();
     evaluate('reducedMotion.matches=' + reduced);
     evaluate('window.matchMedia=()=>({matches:' + mobile + '})');
     const frames = [];

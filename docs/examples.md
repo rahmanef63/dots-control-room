@@ -1,6 +1,6 @@
 # curl walkthrough: synthetic local first, private service only by permission
 
-The first four sections use **only the loopback demo** with synthetic in-memory data. Nothing is sent to a hosted dashboard. Requirements: Node 24+, Bash, jq, and curl with `%header{etag}` support (7.84+). Commands assume the same Bash shell for steps 1–4. The demo resets when stopped. See [the contract](API.md) for errors/limits and [setup](SETUP.md) for private hosting.
+The first five sections use **only the loopback demo** with synthetic in-memory data. Nothing is sent to a hosted dashboard. Requirements: Node 24+, Bash, jq, and curl with `%header{etag}` support (7.84+). Commands assume the same Bash shell for steps 1–5. The demo resets when stopped. See [the contract](API.md) for errors/limits and [setup](SETUP.md) for private hosting.
 
 ## 1. Start the demo and read current state
 
@@ -105,7 +105,30 @@ api "$BASE/api/agent-runs/tasks/1" | jq -e --arg run "$RUN" 'any(.tasks[]; .run_
 
 These GETs succeed because the **loopback owner** made them, not because a ticket grants read access.
 
-## 5. Own private hosted instance: a single authorized append
+## 5. Inspect the local chat, then create one synthetic exchange
+
+Use this only with the loopback `BASE` and `api` helper from step 1. A new hosted instance reports `mode: "unconfigured"` and does **not** accept a message. These demo commands need no access token, bridge or real peer.
+
+~~~bash
+api "$BASE/api/chat" | jq -e '.mode=="demo" and .capabilities.send and (.capabilities.external_delivery==false)'
+uuid4() { node -e 'console.log(crypto.randomUUID())'; }
+chat_post() {
+  api -H "Origin: $BASE" -H 'Content-Type: application/json' -H 'X-Control-Room-Chat: 1' \
+    -H "Idempotency-Key: $2" --data-binary "$3" "$BASE$1"
+}
+SESSION_KEY=$(uuid4)
+SESSION=$(chat_post '/api/chat/sessions' "$SESSION_KEY" '{"title":"Keyboard test"}' | jq -er '.session.id')
+ROUTE="/api/chat/sessions/$SESSION/messages"
+MSG_KEY=$(uuid4)
+PAYLOAD='{"target":"coordinator","text":"This is a local example."}'
+chat_post "$ROUTE" "$MSG_KEY" "$PAYLOAD" | jq -e '[.messages[].state]==["local_only","simulated"]'
+chat_post "$ROUTE" "$MSG_KEY" "$PAYLOAD" | jq -e '.deduplicated==true'
+api "$BASE/api/chat" | jq -e --arg id "$SESSION" '.sessions[] | select(.id==$id) | (.messages|length)==2'
+~~~
+
+These two reads of the send receipt represent **one** local exchange. The fixed coordinator reply confirms storage, not that a model or an external agent did anything. For your own authenticated host, use only the owner’s signed-in client; do not reuse a test identity or manufacture authentication headers.
+
+## 6. Own private hosted instance: a single authorized append
 
 **Do not point the local walkthrough at a hosted Site.** For production, the owner uses the normal signed-in Site to bootstrap/authorize the instance and create the desired run. A machine reporter cannot create runs, discover them, read logs, change work or post coordinator status. If a separately approved non-visitor reporter is needed, the owner must deliberately enable `ENABLE_SCOPED_REPORTS=true` and authorize private service access. If either is unavailable, stop; do not borrow cookies or set an identity header.
 
