@@ -1,13 +1,14 @@
 openapi: 3.1.0
 info:
   title: Dots Control Room HTTP API
-  version: 0.1.0
+  version: 0.2.0
   description: Private, single-owner site with access enforced before the API. Normal calls require the
     signed-in owner, supplied by trusted private Sites ingress. This document intentionally does not define
     a client-settable owner header, cookie name, or fake OAuth flow. Lack of a client credential scheme
     for owner-only operations does not mean anonymous access. Request markers are not credentials. Non-visitor
     calls are permitted solely for explicitly enabled, ticketed event append via private service access.
-    Browser mutations are same-origin.
+    Browser mutations are same-origin. Chat is owner-private; a hosted install permits empty sessions only.
+    Sending and replies are available only in the synthetic loopback demo.
   license:
     name: MIT
     identifier: MIT
@@ -20,7 +21,141 @@ tags:
 - name: Checkpoints
 - name: Manual work
 - name: Direct reports
+- name: Chat
 paths:
+  /api/chat:
+    get:
+      operationId: getChatView
+      tags:
+      - Chat
+      summary: Read the owner-private conversation list and effective chat capabilities
+      description: Sorted by updated_at descending, then session ID. Messages are chronological within each session.
+        Unconfigured hosted state does not simulate conversations or enable sending.
+      responses:
+        '200':
+          description: Private bounded chat data, capability flags and participant readiness.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatView'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '405':
+          $ref: '#/components/responses/E405'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-required-platform-access: signed-in owner via trusted private Sites ingress; local synthetic owner only
+        in loopback demo
+  /api/chat/sessions:
+    post:
+      operationId: createChatSession
+      tags:
+      - Chat
+      summary: Create a private empty session
+      description: The creation receipt has an empty messages array even on a safe retry. Read GET /api/chat to
+        retrieve the current thread. Maximum 16 sessions per instance.
+      parameters:
+      - $ref: '#/components/parameters/ChatMutationMarker'
+      - $ref: '#/components/parameters/ChatOrigin'
+      - $ref: '#/components/parameters/ChatIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatSessionInput'
+      responses:
+        '200':
+          description: Idempotent replay of the same operation; deduplicated is true.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionReceipt'
+        '201':
+          description: Accepted and stored locally in the configured database; not an external delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSessionReceipt'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '405':
+          $ref: '#/components/responses/E405'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-body-max-bytes: 12288
+      x-required-platform-access: signed-in owner via trusted private Sites ingress; local synthetic owner only
+        in loopback demo
+  /api/chat/sessions/{id}/messages:
+    post:
+      operationId: sendLocalChatMessage
+      tags:
+      - Chat
+      summary: Add one message and a simulated reply on loopback only
+      description: The peer target always yields 409 peer_unpaired. Outside the loopback demo the coordinator yields
+        409 runner_not_configured. No runner call or web delivery. Two of the 36 available message slots are used
+        in one accepted local exchange.
+      parameters:
+      - $ref: '#/components/parameters/ResourceID'
+      - $ref: '#/components/parameters/ChatMutationMarker'
+      - $ref: '#/components/parameters/ChatOrigin'
+      - $ref: '#/components/parameters/ChatIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessageInput'
+      responses:
+        '200':
+          description: Idempotent replay of the same operation; deduplicated is true.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessageReceipt'
+        '201':
+          description: Accepted and stored locally in the configured database; not an external delivery.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessageReceipt'
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '405':
+          $ref: '#/components/responses/E405'
+        '409':
+          $ref: '#/components/responses/E409'
+        '413':
+          $ref: '#/components/responses/E413'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '503':
+          $ref: '#/components/responses/E503'
+      x-body-max-bytes: 12288
+      x-required-platform-access: signed-in owner via trusted private Sites ingress; local synthetic owner only
+        in loopback demo
   /api/whoami:
     get:
       operationId: getIdentity
@@ -553,13 +688,35 @@ components:
       description: Per-run/slot credential required for append, including when the owner appends. Expires
         with run (30 minutes); grants no GET or task management or checkpoint write. No raw example.
   parameters:
+    ChatMutationMarker:
+      name: X-Control-Room-Chat
+      in: header
+      required: true
+      schema:
+        type: string
+        const: '1'
+      description: CSRF marker, not a credential.
+    ChatOrigin:
+      name: Origin
+      in: header
+      required: true
+      schema:
+        type: string
+      description: Must exactly match the request origin. This is an additional browser mutation check, not identity.
+    ChatIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        $ref: '#/components/schemas/ID'
+      description: A UUID v4 for this specific mutation. Reuse only for a retry of the same normalized operation.
     ResourceID:
       name: id
       in: path
       required: true
       schema:
         $ref: '#/components/schemas/ID'
-      description: Work or run version-4 UUID.
+      description: Work, run or chat session version-4 UUID.
     AssignedSlot:
       name: slot
       in: path
@@ -622,6 +779,192 @@ components:
       description: Optional v4 UUID; identical create retries are safe. Reusing with different normalized
         input conflicts.
   schemas:
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        role:
+          type: string
+          enum:
+          - owner
+          - coordinator
+          - peer
+        text:
+          type: string
+        timestamp:
+          $ref: '#/components/schemas/DateTime'
+        source:
+          type: string
+          enum:
+          - fixture
+          - owner_session
+          - demo_local
+        target:
+          type: string
+          enum:
+          - coordinator
+          - peer
+        state:
+          type: string
+          description: Newly sent owner input is local_only and its fixture acknowledgement is simulated. Seeded messages
+            can omit this property.
+      required:
+      - id
+      - role
+      - text
+      - timestamp
+      - source
+      additionalProperties: false
+    ChatSession:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/ID'
+        title:
+          type: string
+        created_at:
+          $ref: '#/components/schemas/DateTime'
+        updated_at:
+          $ref: '#/components/schemas/DateTime'
+        run_id:
+          anyOf:
+          - $ref: '#/components/schemas/ID'
+          - type: 'null'
+          description: Explicit run association if one exists. An empty session has none.
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+          maxItems: 36
+      required:
+      - id
+      - title
+      - created_at
+      - updated_at
+      - run_id
+      - messages
+      additionalProperties: false
+    ChatParticipant:
+      type: object
+      properties:
+        id:
+          type: string
+          enum:
+          - coordinator
+          - peer
+        label:
+          type: string
+        ready:
+          type: boolean
+        reason:
+          type: string
+          enum:
+          - local_simulation
+          - runner_not_configured
+          - peer_unpaired
+      required:
+      - id
+      - label
+      - ready
+      - reason
+      additionalProperties: false
+    ChatCapabilities:
+      type: object
+      properties:
+        create_session:
+          const: true
+        send:
+          type: boolean
+          description: True only in the loopback fixture.
+        attachments:
+          const: false
+        external_delivery:
+          const: false
+      required:
+      - create_session
+      - send
+      - attachments
+      - external_delivery
+      additionalProperties: false
+    ChatView:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - demo
+          - unconfigured
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatSession'
+          maxItems: 16
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatParticipant'
+        capabilities:
+          $ref: '#/components/schemas/ChatCapabilities'
+      required:
+      - mode
+      - sessions
+      - participants
+      - capabilities
+      additionalProperties: false
+    ChatSessionInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          x-max-utf8-bytes: 96
+          description: Trimmed single-line title. Limit is in UTF-8 bytes, not characters.
+      required:
+      - title
+      additionalProperties: false
+    ChatMessageInput:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          x-max-utf8-bytes: 1600
+          description: Trimmed text; line feeds and tabs allowed. Limit is measured in UTF-8 bytes.
+        target:
+          type: string
+          enum:
+          - coordinator
+          - peer
+      required:
+      - text
+      - target
+      additionalProperties: false
+    ChatSessionReceipt:
+      type: object
+      properties:
+        session:
+          $ref: '#/components/schemas/ChatSession'
+        deduplicated:
+          const: true
+      required:
+      - session
+      additionalProperties: false
+    ChatMessageReceipt:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+          minItems: 2
+          maxItems: 2
+          description: The locally stored owner input and the synthetic reply; not a delivery receipt.
+        deduplicated:
+          const: true
+      required:
+      - messages
+      additionalProperties: false
     ID:
       type: string
       format: uuid
@@ -1144,6 +1487,9 @@ components:
         schema_version:
           type: integer
           const: 2
+        chat:
+          type: string
+          const: /api/chat
         feeds:
           type: object
           properties:
@@ -1190,6 +1536,7 @@ components:
           type: string
       required:
       - schema_version
+      - chat
       - feeds
       - snapshot
       - state
@@ -1230,7 +1577,7 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
     E409:
-      description: Conflicting replay, stale checkpoint or manual-work capacity reached, as applicable.
+      description: Conflicting replay, stale checkpoint, capacity reached, or a chat target is not configured or paired.
       content:
         application/json:
           schema:

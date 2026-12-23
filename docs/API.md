@@ -6,7 +6,7 @@ Use the API on **your own private Site**. For runnable requests, start with the 
 
 | Caller | Reads | Writes |
 |---|---|---|
-| Signed-in owner, identity verified by private Sites | Dashboard, identity, status, history, stream, manual work, runs and events | Checkpoints, manual work and run creation. Appending an event also requires that run's slot ticket. |
+| Signed-in owner, identity verified by private Sites | Dashboard, chat sessions, identity, status, history, stream, manual work, runs and events | Empty chat session creation, checkpoints, manual work and run creation. Appending an event also requires that run's slot ticket. |
 | Signed-in visitor before an owner is configured | `GET /api/whoami` for **that visitor's own** site-scoped identity | None. After setup, a different signed-in user is denied. |
 | Approved, non-visitor private service caller | None, including identity and run lookup | Only `POST /api/agent-runs/:id/reports`, and only if scoped reporting is on for the instance **and** it has the right run/slot ticket. |
 | Anonymous caller or ticket alone | None | None. |
@@ -19,6 +19,9 @@ Use the owner's usual signed-in browser for owner actions. Private Sites, not th
 |---|---|---|
 | `GET /api/whoami` | `{site_user_id, owner_configured}` | Signed-in identity bootstrap. Keep the returned ID private. Requires no DB binding. |
 | `GET /api/schema` | Compact v2 contract summary | Owner access; no DB required. |
+| `GET /api/chat` | `{mode,sessions,participants,capabilities}` | Owner-only. Each session includes its messages; no raw write markers. `mode` is `demo` on the loopback fixture or `unconfigured` on a fresh private host. |
+| `POST /api/chat/sessions` | 201 `{session}`, or 200 with `deduplicated:true` | Owner; `{"title":"A local example"}`. The receipt includes an empty messages array. Use `GET /api/chat` for the current conversation after a retry. |
+| `POST /api/chat/sessions/:id/messages` | 201 `{messages:[owner,simulatedReply]}`, or 200 with `deduplicated:true` | **Loopback demo only.** Submit exactly `text` and `target`. For `coordinator`, the owner message is `local_only` and the fixed reply is `simulated`. `peer` gives 409 `peer_unpaired`; a hosted coordinator gives 409 `runner_not_configured`. Neither dispatches externally. |
 | `GET /api/status` | Latest checkpoint, or JSON `null` if empty | Empty or stale data is not proof of inactivity. |
 | `POST /api/status` | 200 with `saved` and `observed_at` | JSON; `X-Control-Room-Update: checkpoint`. Later timestamp required; an identical **current** normalized retry returns `deduplicated:true`. Conflicting or older write: 409. |
 | `GET /api/history` | `{items,cursor}`, newest first | Up to 20 items. Pass the returned cursor back unchanged via `?cursor=…`; stop at `null`. |
@@ -35,6 +38,14 @@ Use the owner's usual signed-in browser for owner actions. Private Sites, not th
 | `POST /api/agent-runs/:id/reports` | 201 `{saved,event}`; 200 on identical retry | JSON, log marker and `X-Control-Room-Agent-Ticket`. Wrong ticket: 403; wrong body slot: 422; conflicting content at same sequence: 409; expired run: 410. No read/update/delete privileges from a ticket. |
 
 Browser mutations must be same-origin. JSON bodies require `Content-Type: application/json`. API reads and responses are private and not cached. Manual work states: `queued`, `running`, `blocked`, `done`. Snapshots may additionally say `idle` or `unknown`; direct event states are only `running`, `blocked` or `done`.
+
+### Chat limits and caller contract
+
+Both chat POSTs require an authenticated owner, an **exact matching `Origin`**, `Content-Type: application/json`, `X-Control-Room-Chat: 1` and one UUID-v4 `Idempotency-Key`. The marker and key are not credentials. The key must be fresh for each new operation; reuse it only for an identical retry. Different normalized content for a used key returns 409 `idempotency_conflict`.
+
+- At most **16 sessions per instance**; no deletion route. A new title is nonblank, one line and at most **96 UTF-8 bytes** after trimming.
+- At most **36 messages per session**; one local exchange takes two slots. Message text is nonblank and at most **1,600 UTF-8 bytes** after trimming. Only documented fields are accepted. Maximum JSON body: **12,288 bytes** for either POST. Each bound is separate; byte limits are not character counts.
+- Chat is not an agent or attachment API: no external delivery, uploads, command dispatcher, pairing endpoint or native MCP server is provided. A session with `run_id: null` has no linked run. If `send` is false, do not infer that a send must have been queued.
 
 ## Payloads and limits
 

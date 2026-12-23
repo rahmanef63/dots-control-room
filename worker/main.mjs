@@ -235,7 +235,7 @@ async function runAPI(req,u,db){
  if(prev?.fingerprint!==f)fail(409,'sequence_taken');
  return json({saved:true,deduplicated:true,event:{...item,received_at:prev.received_at,source:'agent_direct'}});
 }
-const schemaDoc={schema_version:2,feeds:{status:'/api/status',stream:'/api/live',history:'/api/history'},snapshot:{observed_at:'ISO 8601',coordinator:'reported state',coordinator_report:'optional',agents:'six ordered slots (1–6)',work:'zero to eight observations'},state:[...states],tasks:'/api/work',runs:'/api/agent-runs',report:'/api/agent-runs/:id/reports',writes:'Owner-only by default; see docs/API.md for report delegation, required headers and limits.'};
+const schemaDoc={schema_version:2,chat:'/api/chat',feeds:{status:'/api/status',stream:'/api/live',history:'/api/history'},snapshot:{observed_at:'ISO 8601',coordinator:'reported state',coordinator_report:'optional',agents:'six ordered slots (1–6)',work:'zero to eight observations'},state:[...states],tasks:'/api/work',runs:'/api/agent-runs',report:'/api/agent-runs/:id/reports',writes:'Owner-only by default; see docs/API.md for report delegation, required headers and limits.'};
 async function handle(req,env){
  const u=new URL(req.url),p=u.pathname,m=req.method,gate=humanOrScoped(req,env,u);if(gate)return gate;
  if(p==='/'&&m==='GET'){
@@ -245,6 +245,7 @@ async function handle(req,env){
  if(p==='/api/schema'&&m==='GET')return json(schemaDoc);
  if(!env.DB)fail(503,'database_not_configured');
  const db=env.DB;
+ if(p==='/api/chat'||p.startsWith('/api/chat/'))return chatAPI(req,u,env);
  if(p==='/api/agent-runs'||p.startsWith('/api/agent-runs/'))return runAPI(req,u,db);
  const work=/^\/api\/work(?:\/([0-9a-f-]{36}))?$/i.exec(p);if(work)return workAPI(req,u,db,work[1]);
  if(p==='/api/live'&&m==='GET')return live(req,db);
