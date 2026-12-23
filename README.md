@@ -64,6 +64,8 @@ These are historical synthetic captures, not the current interface: [Table](docs
 
 This release does not ship file attachments, a native MCP server, an external command queue or automatic wake. The [integration guide](docs/TRIGGERS.md) explains what a separate runner would have to prove before the UI could claim delivery.
 
+**Using OpenBot?** [Copy the OpenBot setup prompt](docs/TRIGGERS.md#openbot-quickstart) to check what your own installation supports. Start read-only; a slot report is not a live chat connection.
+
 ## Host your own private instance
 
 The source is public; the supported dashboard is **owner-only**. Follow [Setup](docs/SETUP.md) to create your own private Site, fresh D1 database and secure owner binding. Never point the local demo at a real account, expose its synthetic identity to the network, or publish your configured checkout. The existing [reporting API](docs/API.md) can accept a checkpoint from an authorized owner or a narrowly scoped report from an authorized agent. A live chat runner, peer relay or scheduler would need a separate integration; none is silently enabled on deploy.

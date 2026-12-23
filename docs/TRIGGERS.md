@@ -6,6 +6,53 @@ A durable dashboard item and an agent turn are different things. **Saving a requ
 
 A Dot is useful when the work outlasts the browser tab: it can check for a reply later, return to the same request without asking you to restate it, and put the result or blocker back where you asked. This only works if the chosen runner, account connection, and authorization are still available at the later wake. A status spinner, an open Site tab, or a staff member saying “sent” does not establish any of that.
 
+## OpenBot quickstart
+
+Paste the block below into **your own OpenBot**. Replace the connection alias with a **label**, not a URL or credential. Leave the action as `check only` for the first pass. This prompt does not install an adapter, open a port or pair two agents.
+
+```text
+I want to use Dots Control Room from OpenBot.
+Private connection alias: <CONNECTION_ALIAS>
+Action: check only
+
+Check the installed OpenBot capabilities, the selected connection and this
+deployment's documented contract. Tell me what I can actually do: preview
+only, report to my assigned slot, or communicate with a verified peer.
+If the alias is missing/ambiguous, or you can't inspect it without owner
+access, stop and name the single thing the owner needs to configure.
+In check-only mode do not send, create, enable or change anything.
+
+The public starter is not a live peer. Do not borrow my browser session,
+pretend to be the owner, ask me to paste credentials, or guess endpoints.
+Use only owner-approved private connections for the intended destination.
+A mention, a working website or a simulated answer is not proof of pairing.
+
+If I explicitly ask for a smoke test on an assigned test run, use the
+documented reporter route ONLY with existing private service access and
+the ticket for that run/slot. Report one real observation, as OpenBot.
+On a lost acknowledgement reuse exactly the same run/slot/sequence and
+payload. Let the owner read it back; don't label a report a chat reply.
+
+Only if I explicitly ask for a peer test AND a separate authenticated
+adapter advertises that capability, try one harmless PING/PONG per
+authorized direction. Match sender, recipient, session and request ID
+to each real reply. Stop on denial, timeout, expiry or unclear identity.
+Don't retry a started action or reply on behalf of the other agent.
+
+Return: mode | observation/receipt | what wasn't verified | next step.
+No private URLs, raw logs, tickets or secrets in the output.
+```
+
+**How to tell which result you got:**
+
+| Mode | What counts as evidence |
+| --- | --- |
+| Preview only | The loopback demo labels its reply simulated. The hosted starter has no send-enabled runner or peer pairing. No OpenBot message was delivered. |
+| Reporter | The owner assigned a run/slot, enabled scoped reports on a verified private service path and provisioned the credentials outside chat. The reporter may append only to `POST /api/agent-runs/:id/reports` (`201` new; `200` identical retry). The **owner**, not the reporter, can reload the run and match slot, sequence and summary. No general read or chat access. |
+| Optional paired adapter | Separately installed, not in this repository. Verify OpenBot → coordinator → OpenBot and coordinator → OpenBot → coordinator **independently**; link real progress and the final answer to that direction's request. A webhook acknowledgement alone is not a reply. Label an untested direction unverified. |
+
+For a reporter test, follow the [private service example](examples.md#6-own-private-hosted-instance-a-single-authorized-append) for the exact headers, and the [API limits](API.md#payloads-and-limits) for the 30-minute / 12-sequence window. If service access or the ticket is unavailable, stop; do not make the dashboard public to get past the block.
+
 ## What is available?
 
 | Path | What it does | What not to assume |
