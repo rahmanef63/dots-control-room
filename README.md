@@ -4,7 +4,7 @@ Open a chat, see which assignments have a report, and follow a blocker down to t
 
 ![Synthetic v36 Chat showing six release checks in progress, a headset mascot with three teammates on each side and the selected conversation’s Inspector.](docs/media/v36-chat.png)
 
-**Template 0.3.0 · v36 interface · HTTP API 0.2.0.** The screenshots and walkthrough use this repository’s local simulator. All tasks, messages and reports are invented. This is an independent MIT starter.
+**Template 0.3.1 · HTTP API 0.2.0 · MIT.** This independent starter includes a local simulator. The gallery shows the v36 interface from 0.3.0 with synthetic messages, tasks and reports. The current composer and Inspector include the refinements below.
 
 ## Run it locally
 
@@ -15,6 +15,8 @@ npm run demo:swarm
 ```
 
 Open the printed **127.0.0.1** address. In **Release review**, send an invented message such as “Check the release and flag any blockers.” The first saved message starts a scripted six-agent review. Expand **Subagent activity**, choose an assignment, then open **Earlier reports**. Watch the count fall as reports arrive. Five checks finish and one remains blocked.
+
+Try **Enter** or the send arrow. While the local reply is pending, type a follow-up. The input stays put, and the first reply leaves your new draft intact. Confirmation and errors appear in a floating notification. Use **Escape** or the close button to dismiss it. If a save is uncertain, refresh before retrying.
 
 Use **Ctrl+C** to stop and discard the in-memory database. Restart for a fresh replay. For the smaller, untimed Keyboard review and Handoff notes examples, run `npm run dev` instead. **Keep both previews on loopback.** They supply a synthetic owner.
 
@@ -69,11 +71,18 @@ The animated dots by the composer mean **waiting for a reply**. They do not show
 
 **Using OpenBot?** [Copy the read-only OpenBot setup prompt](docs/TRIGGERS.md#openbot-quickstart) to check your own installation. A slot report alone cannot establish a bidirectional chat connection.
 
+## Changes in 0.3.1
+
+- The input keeps its position and focus when you send. A pending turn shows its progress inside the conversation. The keyboard hint stays unchanged.
+- The Inspector shows a single summary per assignment. Expand a row for its steps and earlier reports. Session switches keep drafts separate.
+- Tapping the input, opening a conversation or clicking the thread cues the local avatar. The gesture respects reduced motion and leaves reported activity unchanged. Only the optional external receiver can provide [warm follow-up](docs/TRIGGERS.md#optional-v36-event-contract).
+- The local demo checks both messages in a saved pair before clearing a draft. Repeating an unconfirmed send reuses its key in this tab. The HTTP API, storage schema and hosted permissions are unchanged.
+
 ## Changes in 0.3.0
 
 - Added the opt-in six-agent replay and the v36 chat tree with subtasks, prior reports, automatic reveal and reduced motion.
 - Kept the original quickstart, Worker routes, owner gate, HTTP API version and migrations. No database upgrade is required.
-- Replaced the README gallery with synthetic captures from this release. Historical [v29 chat](docs/media/public-chat.png) and [v18 table](docs/media/agents-table.png) remain available.
+- Published the v36 gallery with synthetic captures from 0.3.0. Historical [v29 chat](docs/media/public-chat.png) and [v18 table](docs/media/agents-table.png) remain available.
 
 ## Host and verify
 

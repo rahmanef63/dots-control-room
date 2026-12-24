@@ -68,7 +68,13 @@ On the v18 source baseline the clean-room check passed on **Linux, Node 24.24.0,
 - In the actual owner UI, check Chat, the selected-chat inspector, the two Agents views (Table/Kanban), language, theme and History. The hosted chat state should return `mode: "unconfigured"`, `send: false` under `capabilities`, and no working peer or external attachment route. An empty session created with owner permission is not a dispatched request. A checkpoint older than 120 seconds must no longer appear current. If authorized to persist synthetic data, also test a checkpoint, stream update, work CRUD/archive/restore and history. Exercise a scoped reporter only in a separately authorized setup; leave it disabled otherwise.
 - Record environment, build/test result and the exact checks performed without IDs, tickets, raw request bodies or credentials. Mark unchecked items pending; do not use a second account, public endpoint or production data to manufacture a passing test.
 
+## Verify composer feedback
+
+Run `npm run build` then `node scripts/check-demo-browser.mjs --deep` in a clean tree with Playwright and Chromium. The local browser test delays a real fixture response, checks the input and button positions, verifies keyboard focus, and inspects the floating error and retry path. For a manual check, type a new draft while the first request is pending. On confirmation the second draft must still be in its original chat.
+
 ## Reproduce the v36 interface and media
+
+The pinned gallery comes from 0.3.0. Use that revision for the original layout. Running the capture script on the current revision previews any layout changes for review.
 
 Use a clean extraction. `npm run demo:swarm` runs the public build and the same loopback preview with an extra Release review session. Open the printed URL in a fresh profile. A first saved coordinator message there schedules one synthetic sequence. A second send or replay does not start a duplicate run. No other chat starts that scenario. After a short local wait, observe six reported active, then five, four and finally zero. One of the six checks remains blocked. Reload and compare the selected chat, Inspector, Table, Kanban and History. Stop the process before restarting.
 
