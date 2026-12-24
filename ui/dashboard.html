@@ -415,7 +415,7 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 #threadBar{min-height:62px;flex:none;display:flex;align-items:center;gap:7px;padding:max(6px,env(safe-area-inset-top)) 12px 5px 17px;min-width:0}
 #appShell:not([data-view=chat]) #threadBar{border-bottom:1px solid var(--line)}#threadBar h1{font-size:16px;font-weight:590;line-height:1.25;letter-spacing:-.017em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #workspaceNotice{font-size:12px;line-height:1.4;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#conversationPane>.deck{display:flex;flex:1;min-height:0;flex-direction:column}.ws-screen,#screen-chat{display:flex;min-width:0;min-height:0;flex:1;flex-direction:column;padding:0;overflow:hidden}
+#conversationPane>.deck{position:relative;display:flex;flex:1;min-height:0;flex-direction:column}.ws-screen,#screen-chat{display:flex;min-width:0;min-height:0;flex:1;flex-direction:column;padding:0;overflow:hidden}
 #cmdThread{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable both-edges}
 #cmdFeed,.ws-dock{--pad:clamp(16px,4cqw,42px);width:min(100%,calc(var(--measure) + var(--pad)*2));padding-inline:var(--pad);margin-inline:auto}
 #cmdFeed{list-style:none;display:grid;align-content:start;gap:17px;padding-block:20px}
@@ -428,15 +428,27 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 #appShell .ws-bubble[aria-pressed=true]{outline:1px solid var(--control);outline-offset:2px}
 #cmdEmpty{min-height:100%;display:grid;align-content:center;text-align:center;justify-items:center;gap:9px;padding:22px}
 #cmdEmpty h3{font-size:clamp(22px,4cqw,28px);font-weight:550;letter-spacing:-.035em;line-height:1.2}#cmdEmpty p{color:var(--dim);font-size:15px;max-width:42ch}
-.ws-dock{flex:none;margin-top:auto;padding-block:8px max(12px,env(safe-area-inset-bottom))}
+.ws-dock{position:relative;flex:none;margin-top:auto;padding-block:8px max(12px,env(safe-area-inset-bottom))}
 #cmdForm{display:flex;align-items:flex-end;min-height:54px;border:1px solid color-mix(in srgb,var(--ink) 7%,var(--workspace-composer));background:var(--workspace-composer);border-radius:28px;padding:4px;gap:4px}
 #cmdForm:focus-within{outline:1px solid var(--control);outline-offset:-1px}#cmdInput{display:block;min-width:0;min-height:42px;flex:1;resize:none;background:transparent;border:0;padding:10px 1px;max-height:90px;font:400 17px/1.4 var(--body);outline:0}
 #appShell #cmdAttach,#appShell #cmdSend{border-radius:50%;width:44px;min-width:44px;height:44px;display:grid;place-items:center;padding:9px}#appShell #cmdSend{background:var(--workspace-brand);color:white;border:3px solid var(--workspace-composer);opacity:1}
-#appShell #cmdSend:disabled{background:var(--workspace-inactive);color:var(--bg)}#cmdFeedback{font-size:12px;color:var(--dim);margin:4px 10px 0}
-#peerOptions{width:min(100%,300px);padding:9px 12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--bg);box-shadow:0 4px 14px #0001;font-size:13px}
+#appShell #cmdSend:disabled{background:var(--workspace-inactive);color:var(--bg)}
+#cmdFeedback{font-size:12px;line-height:1.4;min-height:1.4em;color:var(--dim);margin:6px 8px 0;text-align:center;text-wrap:balance}
+/* Keep the editor anchored. Neither the recipient list nor notices consume a row of the dock. */
+#peerOptions{position:absolute;z-index:4;inset-inline-start:var(--pad);bottom:100%;width:min(calc(100% - var(--pad)*2),300px);max-height:40dvh;overflow:auto;overscroll-behavior:contain;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);box-shadow:0 4px 14px #0001;font-size:13px}
+#cmdToast{position:absolute;inset:8px 12px auto;z-index:3;margin-inline:auto;width:fit-content;max-width:min(28rem,calc(100% - 24px));max-height:calc(100% - 10px);overflow:auto;overscroll-behavior:contain;font-size:14px;line-height:1.45}
+#appShell[data-view=chat] #cmdToast{max-height:max(0px,calc(100% - 120px - env(safe-area-inset-bottom)))}
+#cmdToast[data-kind]{display:flex;align-items:center;gap:8px;padding:3px 4px 3px 14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px color-mix(in srgb,var(--veil) 40%,transparent)}
+#cmdToast[data-kind=error]{background:var(--error-bg);border-color:var(--error-line);color:var(--error-ink)}
+#cmdToast .ws-toast-copy{min-width:0}
+#appShell #dismissToast{color:inherit;border-radius:12px;outline-offset:-3px}
 #peerOptions ul{list-style:none;padding:0}#peerOptions li{padding:6px 0;display:flex;align-items:center;gap:8px;color:var(--dim)}.ws-divider{height:1px;background:var(--line);margin:12px 0}
-#chatInspector{border-inline-start:1px solid var(--line);display:flex;flex-direction:column}
+#chatInspector{border-inline-start:1px solid var(--line);display:flex;flex-direction:column;container-type:inline-size}
 #chatInspector .ws-rail-head{padding:6px 10px 6px 18px;min-height:62px}#chatInspector .ws-rail-head h2{font-size:17px}
+@container (max-width:325px){
+ #chatInspector .ws-rail-head{padding-inline:12px 4px;gap:1px}
+ #chatInspector .ws-rail-head h2{font-size:15px}
+}
 #inspectBody{flex:1;overflow:auto;padding:6px 20px 22px}.ws-inspect-sub{font-size:13px;line-height:1.55;color:var(--dim);margin:8px 0 18px}.ws-meta{margin-block:8px 14px}.ws-meta div{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.ws-meta dt{color:var(--dim)}.ws-meta dd{font-weight:510;text-align:end}.ws-meta p{white-space:pre-wrap}
 #inspectGrip{width:8px;position:absolute;z-index:2;inset:0 auto 0 -1px;cursor:col-resize;touch-action:none}
 #wsPreference .navr{flex-wrap:wrap;padding:8px 0;justify-content:flex-start}.ws-prefs{display:grid;gap:12px}
@@ -453,6 +465,11 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 #appShell[data-left=false] #chatSessions .ws-hide-collapsed{display:revert}#appShell[data-left=false] #chatSessions .ws-nav span,#appShell[data-left=false] #chatSessions .ws-wide span,#appShell[data-left=false] #chatSessions .ws-rail-head strong{display:initial}
 #inspectGrip{display:none}#threadBar{padding-inline:8px;min-height:55px}.ws-bar-actions{gap:0}}
 @media(max-width:420px){#appShell #screen-agents,#appShell #screen-logs{padding-inline:10px}.ws-dock,#cmdFeed{--pad:12px}#threadBar .ws-icon{width:44px;min-width:44px}#cmdThread{scrollbar-gutter:auto}}
+@media(max-height:490px){
+ #chatSessions{overflow-y:auto;overscroll-behavior:contain}
+ #chatSessions>*{flex-shrink:0}
+ #chatSessions #sessionList{flex:none;overflow:visible}
+}
 @media(prefers-reduced-motion:reduce){#appShell *,#appShell *:before{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .ws-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;padding:0 0 12px!important}.ws-scope-switch{display:flex;align-items:center;gap:2px;padding:2px;background:var(--workspace-soft);border-radius:999px;width:fit-content}.ws-scope-switch button{border:0;background:transparent;min-height:33px;color:var(--dim);padding:4px 13px;border-radius:999px;font-size:13px}.ws-scope-switch [aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--line);color:var(--ink)}
@@ -473,7 +490,6 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 #linkedProgress .ws-count{display:block;font:550 13px/1.35 var(--body);font-variant-numeric:tabular-nums;color:var(--ink)}
 #linkedProgress progress{display:block;width:100%;height:5px;margin:7px 0;border:0;appearance:none;border-radius:4px;overflow:hidden;background:var(--track);color:var(--done-line)}
 #linkedProgress progress::-webkit-progress-bar{background:var(--track)}#linkedProgress progress::-webkit-progress-value{background:var(--done-line);border-radius:4px}#linkedProgress progress::-moz-progress-bar{background:var(--done-line);border-radius:4px}
-#linkedRoster{list-style:none;padding:0;margin:8px 0}#linkedRoster li{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:6px;align-items:baseline;padding:6px 0}#linkedRoster li strong{font-size:13px;line-height:1.35}#linkedRoster li small{grid-column:2;color:var(--dim);font-size:12px}
 .ws-state-line{display:flex;align-items:center;gap:6px}.ws-state-mark{display:inline-grid;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;font-size:12px;font-weight:700;line-height:1;font-family:var(--body);color:var(--dim);background:var(--hover)}
 .ws-state-mark[data-state=done]{color:var(--done-ink);background:var(--done-bg)}.ws-state-mark[data-state=running],.ws-state-mark[data-state=queued]{color:var(--running-ink);background:var(--running-bg)}.ws-state-mark[data-state=blocked],.ws-state-mark[data-state=error]{color:var(--error-ink);background:var(--error-bg)}
 @media(max-width:620px){#threadBar{grid-template-columns:88px minmax(0,1fr) 88px;column-gap:1px;padding-inline:7px;min-height:98px}#workspaceAvatar{width:34px;height:34px}#threadBar .ws-bar-actions{gap:0}}
@@ -504,7 +520,7 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 #linkedWorkRows{max-width:100%;padding:4px 0;border:0}
 #linkedWorkRows>.ws-inspect-sub{text-align:center}
 #linkedRoster,.ws-tree,.ws-steps,.ws-archive ul{list-style:none;padding:0;margin:0}
-#linkedRoster li,.ws-tree>li{display:block;padding:0}
+.ws-tree>li{display:block;padding:0}
 #appShell .ws-branch,#appShell .ws-archive{padding:0;border:0;border-radius:0;background:none;margin:0;color:var(--ink);overflow-wrap:anywhere}
 #appShell .ws-branch{border-bottom:1px solid var(--line)}
 #appShell .ws-branch summary{font:500 13px/1.4 var(--body);background:none;color:var(--ink);cursor:pointer;text-align:left;width:100%;min-height:44px;padding:5px 4px;border-radius:8px}
@@ -529,7 +545,29 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 .ws-state-mark[data-state=queued]{color:var(--workspace-agent);background:var(--workspace-agent-bg)}
 .ws-report time,.ws-steps small,.ws-linked-row time{display:block;color:var(--dim);font-size:12px}
 #linkedRoster,#linkedWorkRows,.ws-scope-data{container-type:inline-size;min-width:0}
-#linkedRoster{margin-top:8px}
+#linkedRoster{margin-top:10px}
+/* One keyboard disclosure per slot. Keep actor, task and status legible in a narrow drawer. */
+#appShell #linkedRoster .ws-branch>summary{grid-template-columns:12px minmax(0,1fr) fit-content(55%);gap:4px 8px;min-height:62px;padding:11px 5px}
+#appShell #linkedRoster .ws-branch>summary::before{grid-row:1/3;align-self:center}
+#appShell #linkedRoster .ws-branch>summary small{grid-row:1;grid-column:2;margin:0}
+#appShell #linkedRoster .ws-branch>summary strong{grid-row:2;grid-column:2/-1;line-height:1.45;font-size:14px}
+#appShell #linkedRoster .ws-branch>summary .ws-state-line{grid-row:1;grid-column:3;justify-self:end}
+#appShell #linkedRoster .ws-branch>summary .ws-preview{grid-row:3;grid-column:2/-1;font-weight:400;color:var(--dim)}
+#linkedRoster .ws-branch[open]>summary .ws-preview{display:none}
+#linkedRoster .ws-report{margin:0 4px 14px 10px;padding:0 0 0 14px;line-height:1.55}
+#linkedRoster .ws-report p{margin-block:7px}
+#appShell #linkedRoster .ws-steps>li{margin:0;padding-block:7px}
+#linkedRoster .ws-step-row{gap:4px 10px;flex-wrap:wrap}
+#linkedRoster .ws-step-row>:first-child{flex:1 1 9em;min-width:0}
+#linkedRoster .ws-steps small{margin-top:3px}
+#linkedRoster .ws-archive>summary{padding-block:12px}
+#linkedRoster .ws-linked-row{gap:5px;font-size:13px}
+#linkedRoster .ws-state-mark{flex:none}
+@container (max-width:225px){
+ #appShell #linkedRoster .ws-branch>summary{grid-template-columns:10px minmax(0,1fr)}
+ #appShell #linkedRoster .ws-branch>summary .ws-state-line{grid-row:3;grid-column:2;justify-self:start}
+ #appShell #linkedRoster .ws-branch>summary .ws-preview{grid-row:4}
+}
 @container (max-width:340px){
  #appShell .ws-branch>summary{grid-template-columns:11px minmax(0,1fr);gap:1px 6px}
  #appShell .ws-branch>summary .ws-state-line{grid-column:2}
@@ -639,15 +677,16 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 <h1 id="workspaceTitle" tabindex="-1">Chat</h1><span id="swarmStatus" aria-live="polite" aria-atomic="true"></span><p id="workspaceNotice" role="status">Checking the workspace…</p></div>
  <div class="ws-bar-actions"><button id="refreshChat" class="ws-bare ws-icon" type="button" aria-label="Refresh workspace" title="Refresh workspace"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2-5.5M4 4v4h4m4-1v5l3 2"></path></svg></button><button id="showInspector" class="ws-bare ws-icon" type="button" aria-controls="chatInspector" aria-expanded="false" aria-label="Inspector" title="Inspector"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM15 4v16"></path></svg></button></div></header>
  <div class="deck">
+ <div id="cmdToast"><div class="ws-toast-copy"><p id="cmdAlert" role="alert" aria-atomic="true"></p><p id="cmdStatus" role="status" aria-atomic="true"></p></div><button type="button" class="ws-bare ws-icon" id="dismissToast" aria-label="Dismiss notification" aria-keyshortcuts="Escape" hidden><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button></div>
  <section id="screen-chat" class="screen ws-screen" role="tabpanel" aria-labelledby="tab-chat" tabindex="0">
- <div id="cmdThread" role="region" aria-label="Conversation" tabindex="0"><div id="cmdEmpty"><h3 id="cmdEmptyTitle">Start a conversation</h3><p id="cmdEmptyBody">Select a chat, or create a new session.</p></div><ol id="cmdFeed"></ol><div id="wsWaiting" hidden><div class="ws-waiting-line"><span class="ws-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="waitText" role="status"></span></div><div id="waitBar" aria-hidden="true"></div></div><details id="linkedWork" hidden><summary id="linkedWorkLabel"></summary><div id="linkedWorkRows"></div></details></div>
+ <div id="cmdThread" role="region" aria-label="Conversation" tabindex="0"><div id="cmdEmpty"><h3 id="cmdEmptyTitle">Start a conversation</h3><p id="cmdEmptyBody">Select a chat, or create a new session.</p></div><ol id="cmdFeed"></ol><details id="linkedWork" hidden><summary id="linkedWorkLabel"></summary><div id="linkedWorkRows"></div></details><div id="wsWaiting" hidden><div class="ws-waiting-line"><span class="ws-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="waitText" role="status" aria-atomic="true"></span></div><div id="waitBar" aria-hidden="true"></div></div></div>
  <div class="ws-dock">
  <div id="peerOptions" role="listbox" aria-label="Choose a recipient" hidden></div>
  <form id="cmdForm" autocomplete="off" novalidate>
  <button id="cmdAttach" class="ws-bare" type="button" aria-label="Attachments unavailable" title="Attachments are unavailable in this edition" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 13 6-6a3 3 0 0 1 4.3 4.2l-8.6 8.6a5 5 0 0 1-7-7l9.4-9.4m-6.5 11.6 7.5-7.5"></path></svg></button>
  <textarea id="cmdInput" rows="1" maxlength="1600" placeholder="Message the coordinator" aria-label="Message the coordinator" aria-describedby="cmdFeedback" aria-autocomplete="list" aria-expanded="false" aria-controls="peerOptions"></textarea>
  <button id="cmdSend" type="submit" aria-label="Send" title="Send" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"></path></svg></button></form>
- <p id="cmdFeedback" role="status" aria-live="polite"></p></div>
+ <p id="cmdFeedback"></p></div>
  </section><div role="tabpanel" class="screen" id="screen-agents" aria-labelledby="tab-agents" tabindex="0" hidden><section class="ws-scope-bar" id="agentScopeBar" aria-label="Report scope"><small class="ws-caption" id="agentScopeLabel">Workspace reports</small><div class="ws-scope-switch"><button type="button" id="agentScopeWorkspace" aria-pressed="true">Workspace</button><button type="button" id="agentScopeChat" aria-pressed="false">Selected chat</button></div></section><section class="ws-scope-data" id="agentScopeData" hidden></section><section class="overview"><div class="view-head"><h2>Agent monitor</h2><div class="view-switch" role="group" aria-label="Agent views"><button type="button" id="viewTable" aria-pressed="true" aria-controls="agentTableView"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM3 9h18M3 15h18M9 9v11.5"></path></svg>Table</button><button type="button" id="viewKanban" aria-pressed="false" aria-controls="agentBoard"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM7.5 7.5V14M12 7.5v9M16.5 7.5v4"></path></svg>Kanban</button></div></div><div class="observation"><span id="agentHealth" role="status">No status yet</span><br><span id="freshness">No reports yet</span><br><button type="button" id="motionToggle" aria-pressed="false" hidden>Pause motion</button></div></section><section class="attention" id="attention" hidden aria-label="Needs attention"><p>Needs attention</p><ul id="attentionItems"></ul></section><p class="notice" id="warning" hidden role="status"></p><div class="agentbox" id="agentTableView"><table class="agenttable" role="table" aria-label="Coordinator and subagents"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Agents</th><th scope="col" role="columnheader">Task</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Updated (local)</th><th scope="col" role="columnheader">Finished (local)</th></tr></thead><tbody id="agents" role="rowgroup"></tbody></table><p class="empty" id="agentEmpty">No agent reports yet.</p></div><div id="agentBoard" class="kanban" role="region" tabindex="0" aria-label="Agent status board" hidden></div></div><div role="tabpanel" class="screen" id="screen-work" aria-labelledby="tab-work" tabindex="0" hidden><section class="pane" id="manageWork" aria-label="Work items">
 <button type="button" id="tab-work" aria-controls="screen-work" aria-hidden="true" hidden tabindex="-1">Work</button>
 <div class="panehead managehead"><div><h2>Work items</h2><p>Saving a work item records it here. It does not start an agent.</p></div><button id="addWork" type="button">Add item</button></div>
@@ -1836,6 +1875,10 @@ function installWorkspace(){
  function notice(){switch(state.mode){case'demo':return t('Synthetic demo · no live agent','Demo sintetis · tidak ada agen live');case'unconfigured':return t('Private workspace · no agent connected','Ruang privat · tidak ada agen terhubung');case'denied':return t('Access unavailable','Akses tidak tersedia');case'loading':return t('Checking the workspace…','Memeriksa ruang kerja…');default:return t('Chat unavailable · no delivery','Chat tidak tersedia · tidak ada pengiriman')}}
  const labels=[['findChats','Search chats','Cari chat'],['hideSessions','Toggle conversations','Sembunyikan atau tampilkan percakapan'],['showSessions','Conversations','Percakapan'],['newChat','New chat','Chat baru'],['openFiles','Files','Berkas'],['myPreferences','Preferences','Preferensi'],['refreshChat','Refresh workspace','Muat ulang ruang kerja'],['showInspector','Inspector','Inspektur'],['inspectSummary','Summary','Ringkasan'],['inspectActivity','Activity','Aktivitas'],['inspectPreferences','Preferences','Preferensi'],['hideInspector','Close inspector','Tutup inspektur'],['paneBackdrop','Close panel','Tutup panel'],['cmdSend','Send','Kirim'],['cmdAttach','Attachments unavailable','Lampiran tidak tersedia']];
  function applyCopy(){
+  const dismiss=t('Dismiss notification','Tutup pemberitahuan');
+  el('dismissToast').setAttribute('aria-label',dismiss);el('dismissToast').setAttribute('title',dismiss);
+  el('peerOptions').setAttribute('aria-label',t('Choose a recipient','Pilih penerima'));
+  el('cmdThread').setAttribute('aria-label',t('Conversation','Percakapan'));
   for(const [id,en,idn] of labels){const b=el(id);if(!b)continue;const label=t(en,idn);b.setAttribute('aria-label',label);b.setAttribute('title',id==='cmdAttach'?t('This edition does not accept file uploads','Edisi ini tidak menerima unggahan berkas'):label);const span=b.querySelector?.('span');if(span&&!String(b.className||'').includes('ws-icon'))span.textContent=label}
   for(const [id,en,idn] of [['tab-chat','Chat','Chat'],['tab-agents','Agents','Agen'],['tab-logs','Activity history','Riwayat aktivitas']]){const b=el(id);b.setAttribute('aria-label',t(en,idn));const n=b.querySelector?.('span');if(n)n.textContent=t(en,idn)}
   el('sessionSearch').setAttribute('placeholder',t('Search chats','Cari chat'));el('sessionSearch').setAttribute('aria-label',t('Search chats','Cari chat'));
@@ -1854,18 +1897,52 @@ function installWorkspace(){
   for(const s of a){const li=create('li'),b=create('button',s.title,'session-action');b.type='button';b.setAttribute('aria-current',String(s.id===state.selected));b.dir='auto';b.addEventListener('click',()=>choose(s.id,true));li.append(b);list.append(li)}
   if(!a.length&&state.search){const n=create('li',t('No matching chats','Tidak ada chat yang cocok'),'ws-caption');list.append(n)}
  }
- function keyFor(k){if(!state.keys.has(k))state.keys.set(k,globalThis.crypto.randomUUID());return state.keys.get(k)}
+ function keyFor(tag,raw){
+   if(!state.keys.has(tag))state.keys.set(tag,{key:globalThis.crypto.randomUUID(),raw});
+   const request=state.keys.get(tag);
+   // Keep a retried session title in its original language; messages can be edited between attempts.
+   if(tag!=='new')request.raw=raw;
+   return request;
+ }
  async function api(path,method='GET',payload=null,key=null){const epoch=accessEpoch;if(denied)throw Error('denied');
   const opts={method,credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(9000),headers:{Accept:'application/json'}};
   if(method==='POST'){opts.headers['Content-Type']='application/json';opts.headers['X-Control-Room-Chat']='1';opts.headers['Idempotency-Key']=key;opts.body=JSON.stringify(payload)}
   const rr=await fetch(path,opts);if(epoch!==accessEpoch||denied)throw Error('stale');
   if(rr.redirected||rr.status===401||rr.status===403){noAccess();throw Error('denied')}
-  if(!rr.ok)throw Error('unavailable');const data=await rr.json();
+  if(!rr.ok||(method==='POST'&&![200,201].includes(rr.status)))throw Error('unavailable');const data=await rr.json();
   if(epoch!==accessEpoch||denied)throw Error('stale');return data;
  }
  function emptyText(){const none=!session();el('cmdEmptyTitle').textContent=none?t('Start a conversation','Mulai percakapan'):t('What would you like to work on?','Apa yang ingin dikerjakan?');
   el('cmdEmptyBody').textContent=state.mode==='demo'?t('Try a message in the synthetic demo. No agent is contacted.','Coba pesan di demo sintetis. Tidak ada agen yang dihubungi.'):t('You can organize sessions here. A live message runner is not configured.','Anda bisa menata sesi di sini. Belum ada pengirim pesan live.')}
- function feedback(s=''){state.feedback=s;el('cmdFeedback').textContent=s||(!canSend()?t('Sending is unavailable. No message will be delivered.','Pesan tidak dapat dikirim. Tidak ada pengiriman.'):t('Local demo only. Enter to send · Shift + Enter for a new line.','Hanya demo lokal. Enter untuk mengirim · Shift + Enter untuk baris baru.'))}
+ // The dock always describes the same controls. Only the floating live regions announce a result.
+ const messages={
+   saved:['Saved locally · no external delivery','Tersimpan lokal · tidak dikirim keluar'],
+   denied:['Access unavailable. Conversation data cleared.','Akses tidak tersedia. Data percakapan telah dibersihkan.'],
+   load:['Chat could not be loaded. Refresh to retry.','Chat gagal dimuat. Muat ulang untuk mencoba lagi.'],
+   session:['Could not create the session. Try again.','Sesi tidak dapat dibuat. Coba lagi.'],
+   unconfirmed:['Message not confirmed. Refresh before retrying.','Pesan belum terkonfirmasi. Muat ulang sebelum mencoba lagi.'],
+   full:['This session is full. Start a new chat.','Sesi penuh. Mulai chat baru.'],
+   long:['Message exceeds the 1,600-byte limit.','Pesan melampaui batas 1.600 byte.'],
+   peer:['This peer is not paired. Nothing will be delivered.','Agen ini belum terpasang. Tidak ada yang akan dikirim.'],
+   recipient:['Choose @coordinator for this local demo.','Pilih @coordinator untuk demo lokal ini.']
+ };
+ let toastTimeout;
+ function feedback(code=''){
+   const toast=el('cmdToast'),dismiss=el('dismissToast'),saved=code==='saved';
+   clearTimeout(toastTimeout);
+   state.feedback=code;
+   if(code)toast.dataset.kind=saved?'status':'error';else delete toast.dataset.kind;
+   dismiss.hidden=!code;
+   setText(el('cmdStatus'),saved?t(...messages.saved):'');
+   setText(el('cmdAlert'),code&&!saved?t(...messages[code]):'');
+   el('cmdInput').setAttribute('aria-describedby',code&&code===state.invalid?'cmdFeedback cmdAlert':'cmdFeedback');
+   if(saved)toastTimeout=setTimeout(()=>{if(document.activeElement!==dismiss)feedback()},4000);
+ }
+ function dismissFeedback(){
+   const restore=document.activeElement===el('dismissToast');
+   feedback();
+   if(restore)(state.tab==='chat'&&!el('cmdInput').disabled?el('cmdInput'):el('refreshChat')).focus({preventScroll:true});
+ }
  function feed(){const selected=session(),messages=selected?.messages||[],list=el('cmdFeed');list.replaceChildren();el('cmdEmpty').hidden=messages.length>0;list.hidden=!messages.length;emptyText();
   for(const m of messages){const role=roleText(m.role),li=create('li',undefined,'ws-turn');li.dataset.role=m.role;
    const author=create('div',undefined,'ws-author'),avatar=create('span',m.role==='owner'?'○':m.role==='peer'?'⇄':m.role==='agent'?'·':'●','ws-avatar');avatar.setAttribute('aria-hidden','true');
@@ -1883,7 +1960,7 @@ function installWorkspace(){
   if(state.panel==='activity'){const info=state.linked;host.append(create('h3',t('Linked activity','Aktivitas tertaut')));
     if(!s?.run_id||!info||info.id!==s.run_id){host.append(create('p',s?.run_id?t('No verified report is available for this linked run.','Belum ada laporan terverifikasi untuk proses tertaut ini.'):t('No run is linked to this conversation. Workspace reports are not evidence for this chat.','Tidak ada proses tertaut ke chat ini. Laporan workspace bukan bukti untuk chat ini.'),'ws-inspect-sub'));return}
     addMeta(host,[[t('Run','Proses'),info.title||info.id],[t('Recorded reports','Laporan tercatat'),String(info.events.length)]]);
-    appendRecordedProgress(host,snapshotForChat());const timeline=create('ul',undefined,'ws-scoped-list');for(const e of info.events.slice(0,6))timeline.append(eventRow(e));host.append(timeline);return}
+    appendRecordedProgress(host,snapshotForChat(),true);return}
   if(!s){host.append(create('p',t('Choose a chat to inspect its messages and evidence.','Pilih chat untuk melihat pesan dan buktinya.'),'ws-inspect-sub'));return}
   addMeta(host,[[t('Messages','Pesan'),s.messages.length+''],[t('Updated','Diperbarui'),clock(s.updated_at)],[t('Delivery','Pengiriman'),t('No external delivery','Tidak dikirim keluar')]]);
   appendRecordedProgress(host,snapshotForChat());
@@ -1892,14 +1969,40 @@ function installWorkspace(){
  }
  function activeView(tab){state.tab=tab==='logs'?'logs':tab==='agents'?'agents':'chat';app.dataset.view=state.tab;if(!compact())app.dataset.right=String(state.right);header();scopedViews();inspect();syncPanels();if(compact()&&state.drawer){closeDrawer(false);el('workspaceTitle').focus({preventScroll:true})}}
  function home(){selectTab(el('tab-chat'))}
- function choose(id,switchTab=false,refreshLinked=false){if(!state.sessions.some(x=>x.id===id))return;if(state.selected!==id){branches.clear();if(state.selected)state.drafts.set(state.selected,val(el('cmdInput').value,2000));state.selected=id;state.message=null;state.linked=null;state.runSeq++;el('linkedWork').open=false;el('cmdInput').value=state.drafts.get(id)||''}
-  saveSelection(id);if(switchTab)home();recent();feed();header();inspect();controls();getRun(refreshLinked);feedback();}
- function controls(){const input=el('cmdInput'),raw=val(input.value,2000);const target=raw.match(/^@(peer|coordinator)(?:\s|$)/i)?.[1]?.toLowerCase();
-  el('newChat').disabled=state.busy||state.sessions.length>=16||!cap('create_session')||!['demo','unconfigured'].includes(state.mode);input.disabled=denied||!['demo','unconfigured'].includes(state.mode);input.readOnly=!canSend();const byteCount=typeof TextEncoder==='function'?new TextEncoder().encode(raw.trim().replace(/^@coordinator\s+/i,'')).length:raw.length;const atLimit=(session()?.messages.length||0)>34;const unknown=/^\s*@/.test(raw)&&!/^\s*@coordinator(?:\s|$)/i.test(raw);el('cmdSend').disabled=byteCount>1600||atLimit||unknown||state.busy||!canSend()||!raw.trim()||target==='peer'||/^\s*@[^\s]*\s*$/u.test(raw);
-  const list=el('peerOptions'),show=canSend()&&!state.busy&&/^\s*@[a-z]*$/i.test(raw);list.hidden=!show;input.setAttribute('aria-expanded',String(show));list.replaceChildren();
+ function choose(id,switchTab=false,refreshLinked=false){
+  if(!state.sessions.some(x=>x.id===id))return;
+  if(state.selected!==id){
+    branches.clear();
+    if(state.selected)state.drafts.set(state.selected,val(el('cmdInput').value,2000));
+    state.selected=id;state.message=null;state.linked=null;state.runSeq++;el('linkedWork').open=false;
+    el('cmdInput').value=state.drafts.get(id)||'';
+  }
+  state.invalid='';feedback();
+  saveSelection(id);if(switchTab)home();recent();feed();header();inspect();controls();getRun(refreshLinked);
+ }
+ const messageText=raw=>raw.trim().replace(/^@coordinator\s+/i,'').trim();
+ function controls(){
+  const input=el('cmdInput'),raw=val(input.value,2000),text=messageText(raw),enabled=canSend();
+  el('newChat').disabled=state.busy||state.sessions.length>=16||!cap('create_session')||!['demo','unconfigured'].includes(state.mode);
+  input.disabled=denied||!['demo','unconfigured'].includes(state.mode);
+  input.readOnly=!enabled;
+  setText(el('cmdFeedback'),enabled?t('Local demo. Enter to send, Shift + Enter for a new line.','Demo lokal. Enter untuk mengirim, Shift + Enter untuk baris baru.'):t('Sending is unavailable. No message will be delivered.','Pesan tidak dapat dikirim. Tidak ada pengiriman.'));
+  const byteCount=typeof TextEncoder==='function'?new TextEncoder().encode(text).length:text.length;
+  const atLimit=(session()?.messages.length||0)>34;
+  const peer=/^@peer(?:\s|$)/i.test(text);
+  const unknown=/^\s*@/.test(raw)&&!/^\s*@coordinator(?:\s|$)/i.test(raw);
+  const list=el('peerOptions'),show=enabled&&!state.busy&&/^\s*@[a-z]*$/i.test(raw);
+  const partial=show&&['peer','coordinator'].some(id=>id.startsWith(raw.trim().slice(1).toLowerCase()));
+  const reason=!enabled?'':atLimit?'full':byteCount>1600?'long':peer?'peer':unknown&&!partial?'recipient':'';
+  el('cmdSend').disabled=!enabled||state.busy||!!reason||!text||unknown||/^\s*@[^\s]*\s*$/u.test(raw);
+  input.setAttribute('aria-invalid',String(['long','peer','recipient'].includes(reason)));
+  if(reason!==state.invalid){
+    const previous=state.invalid;state.invalid=reason;
+    if(reason||previous&&state.feedback===previous)feedback(reason);
+  }
+  list.hidden=!show;input.setAttribute('aria-expanded',String(show));list.replaceChildren();
   if(show){const match=raw.trim().slice(1).toLowerCase();const ul=create('ul'),main=create('li'),c=create('button','@coordinator · '+t('Local demo','Demo lokal'),'ws-bare');c.type='button';c.setAttribute('role','option');c.setAttribute('aria-selected','false');c.addEventListener('click',()=>{input.value='@coordinator ';controls();input.focus()});main.append(c);if('coordinator'.startsWith(match))ul.append(main);
    const p=create('li','@peer · '+t('Unpaired · unavailable','Tidak terpasang · tidak tersedia'));p.setAttribute('role','option');p.setAttribute('aria-disabled','true');if('peer'.startsWith(match))ul.append(p);if(!ul.children.length)ul.append(create('li',t('No matching recipient','Tidak ada penerima yang cocok')));list.append(ul)}
-  if(byteCount>1600)feedback(t('Message exceeds the 1,600-byte limit.','Pesan melampaui batas 1.600 byte.'));else if(atLimit)feedback(t('This session is full. Start a new chat.','Sesi penuh. Mulai chat baru.'));else if(target==='peer')feedback(t('This peer is not paired. Nothing will be delivered.','Agen ini belum terpasang. Tidak ada yang akan dikirim.'));
  }
  function snapshotForChat(){const s=session();return !denied&&s&&s.run_id&&state.linked?.id===s.run_id&&state.linked.session===s.id?state.linked:null}
  function displayedState(v){return ({done:t('Done','Selesai'),running:t('In progress','Sedang berjalan'),queued:t('Queued','Antre'),blocked:t('Blocked','Terhambat'),idle:t('Idle','Siaga'),error:t('Error','Gagal')})[v]||t('Unknown','Tidak diketahui')}
@@ -1912,9 +2015,28 @@ function installWorkspace(){
    return age>=0&&age<=120000&&Date.parse(r.expires)>now;
  };
  const freshKeys=r=>[...latestBySlot(r).values()].filter(e=>fresh(r,e)).map(e=>e.slot).join(',');
+ // A local acknowledgement of focus or a tap. It does not change the reported mood or count.
+ let nod;
+ function acknowledgeFocus(){
+   if(denied||document.hidden||pauseMotion||reducedMotion.matches||navigator.onLine===false||nod?.playState==='running')return;
+   const face=el('workspaceAvatar').querySelector('.ws-face');
+   nod=face?.animate?.([
+     {translate:'0 0',scale:'1 1'},
+     {translate:'0 5%',scale:'1.06 .88',offset:.3},
+     {translate:'0 -4%',scale:'.98 1.04',offset:.65},
+     {translate:'0 0',scale:'1 1'}
+   ],{duration:380,easing:'ease-in-out'});
+ }
+ reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches)nod?.cancel()});
+ on('motionToggle','click',()=>{if(pauseMotion)nod?.cancel()});
+ on('cmdInput','focus',acknowledgeFocus);
+ on('cmdInput','pointerdown',acknowledgeFocus);
+ on('cmdThread','click',acknowledgeFocus);
+ on('sessionList','click',acknowledgeFocus);
  function portrait(){
    const face=el('workspaceAvatar'),caption=el('swarmStatus'),r=snapshotForChat();
    const offline=navigator.onLine===false;
+   if(denied||offline)nod?.cancel();
    const seen=r?latestBySlot(r):new Map(),now=Date.now();
    const active=[...seen.values()].filter(e=>e.state==='running'&&fresh(r,e,now));
    const n=offline?0:active.length;
@@ -1940,7 +2062,9 @@ function installWorkspace(){
    const pending=state.pending;
    const visible=Boolean(!denied&&canSend()&&pending&&pending.id===state.selected);
    el('wsWaiting').hidden=!visible;
-   el('waitText').textContent=!visible?'':pending.waiting?t('Waiting for reply · local demo','Menunggu balasan · demo lokal'):t('Sending…','Mengirim…');
+   el('cmdForm').setAttribute('aria-busy',String(visible));
+   el('cmdEmpty').hidden=visible||!!session()?.messages.length;
+   setText(el('waitText'),!visible?'':pending.waiting?t('Waiting for reply · local demo','Menunggu balasan · demo lokal'):t('Sending…','Mengirim…'));
  }
  function startWait(id){
    const pending=state.pending={id,waiting:false};waiting();
@@ -1970,16 +2094,20 @@ function installWorkspace(){
      });
    });
  }
- function buildTree(r,prefix){
-   const tree=create('ul',undefined,'ws-tree');
+ function buildTree(r,prefix,activity=false){
+   const tree=create('ul',undefined,activity?'ws-tree ws-scoped-list':'ws-tree');
    tree.setAttribute('aria-label',t('Assigned subagents','Subagen yang ditugaskan'));
    for(const a of r.assignments){
      const history=r.events.filter(e=>e.slot===a.slot).sort((x,y)=>y.seq-x.seq);
      const [latest,...previous]=history,key=prefix+'-'+a.slot;
      const li=create('li'),branch=create('details',undefined,'ws-branch'),head=create('summary'),identity=create('span');
      li.dataset.slot=String(a.slot);
-     identity.append(create('small',nameOf(a.slot)),create('strong',a.task||t('Assignment','Tugas')));
-     head.append(identity,latest?line(latest.state,latest.state==='running'&&!fresh(r,latest)?t('Last: In progress','Terakhir: Berjalan'):displayedState(latest.state)):line('unknown',t('No report','Belum ada laporan')));
+     const name=create('small',nameOf(a.slot)),task=create('strong',a.task||t('Assignment','Tugas'));
+     if(prefix==='inspector')head.append(name,task);
+     else{identity.append(name,task);head.append(identity)}
+     const stale=latest?.state==='running'&&!fresh(r,latest);
+     head.append(!latest?line('unknown',t('No report','Belum ada laporan')):stale?line('unknown',t('Last: In progress','Terakhir: Berjalan')):line(latest.state));
+     if(activity&&latest?.summary)head.append(create('span',latest.summary,'ws-preview'));
      observeDisclosure(head,branch,key);
      const body=create('div',undefined,'ws-report');
      if(latest){
@@ -1991,7 +2119,7 @@ function installWorkspace(){
          for(const step of latest.steps){
            const node=create('li'),row=create('div',undefined,'ws-step-row');
            row.append(create('span',step.label),line(step.state));node.append(row);
-           if(step.result&&step.result!==latest.summary)node.append(create('small',step.result));
+           if(step.result&&step.result!==latest.summary&&!latest.summary.endsWith(': '+step.result))node.append(create('small',step.result));
            if(step.at)node.append(create('small',clock(step.at)));
            steps.append(node);
          }
@@ -2009,7 +2137,7 @@ function installWorkspace(){
    }
    return tree;
  }
- function appendRecordedProgress(host,r){
+ function appendRecordedProgress(host,r,activity=false){
    if(!r||!r.assignments.length)return;
    const seen=latestBySlot(r),a=r.assignments,n=a.filter(x=>seen.get(x.slot)?.state==='done').length;
    const box=create('section');box.id='linkedProgress';
@@ -2021,7 +2149,9 @@ function installWorkspace(){
      meter.setAttribute('aria-valuetext',count);box.append(create('strong',count,'ws-count'),meter);
    }else box.append(create('p',t('No assignment status reported yet.','Belum ada laporan status tugas.'),'ws-inspect-sub'));
    box.append(create('p',t('Last report per agent · expand for steps','Laporan terakhir per agen · buka rincian'),'ws-inspect-sub'));
-   const roster=buildTree(r,'inspector');roster.id='linkedRoster';box.append(roster);host.append(box);
+   // Activity previews the latest report in the same disclosure. Earlier updates stay under that slot.
+   const roster=buildTree(r,'inspector',activity);roster.id='linkedRoster';host.append(box);
+   (activity?host:box).append(roster);
  }
  function eventRow(e){
    const li=create('li',undefined,'ws-linked-row'),row=create('div',undefined,'ws-row');
@@ -2147,26 +2277,117 @@ function installWorkspace(){
    getRun(true);
  }
  setInterval(()=>updateReports(),500);
- document.addEventListener('visibilitychange',()=>{app.dataset.asleep=String(document.hidden);if(!document.hidden){nextRead=0;updateReports()}});
+ document.addEventListener('visibilitychange',()=>{app.dataset.asleep=String(document.hidden);if(document.hidden)nod?.cancel();else{nextRead=0;updateReports()}});
  window.addEventListener('offline',portrait);
  window.addEventListener('online',()=>{nextRead=0;updateReports()});
  observeDisclosure(el('linkedWorkLabel'),el('linkedWork'));
- function wipe(){branches.clear();state.pending=null;saveSelection(null);el('linkedWork').open=false;state.seq++;state.runSeq++;state.mode='denied';state.sessions=[];state.selected=null;state.message=null;state.linked=null;state.keys.clear();state.drafts.clear();state.caps={};state.participants=[];state.busy=false;state.search='';el('sessionSearch').value='';el('cmdInput').value='';state.panel='summary';closeDrawer(false);linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback(t('Access unavailable. Conversation data cleared.','Akses tidak tersedia. Data percakapan telah dibersihkan.'))}
- async function load(){if(denied)return;const seq=++state.seq;try{const a=await api('/api/chat');
-  if(seq!==state.seq||denied)return;if(!regularObj(a)||!['demo','unconfigured'].includes(a.mode)||!Array.isArray(a.sessions)||!regularObj(a.capabilities))throw Error('invalid');
-  state.mode=a.mode;state.caps=a.capabilities;state.participants=(Array.isArray(a.participants)?a.participants:[]).filter(regularObj);
-  state.sessions=a.sessions.slice(0,100).map(normalizeSession).filter(Boolean).sort((x,y)=>(Date.parse(y.updated_at)||0)-(Date.parse(x.updated_at)||0)||x.id.localeCompare(y.id));
-  const desired=state.selected||priorSelection();const next=state.sessions.find(s=>s.id===desired)||state.sessions[0];if(state.linked&&(!next||state.linked.session!==next.id||state.linked.id!==next.run_id)){branches.clear();state.linked=null;state.runSeq++;linkedFeed();scopedViews()}if(!next){state.selected=null;state.message=null;state.linked=null;recent();feed();header();inspect();controls();feedback()}else choose(next.id,false,true);
- }catch{if(seq!==state.seq||denied)return;state.mode='offline';branches.clear();state.pending=null;state.caps={};state.participants=[];state.sessions=[];state.selected=null;state.message=null;state.linked=null;state.runSeq++;state.drafts.clear();state.keys.clear();el('cmdInput').value='';linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback(t('Chat could not be loaded. Refresh to retry.','Chat gagal dimuat. Muat ulang untuk mencoba lagi.'))}}
- async function createSession(){if(!cap('create_session')||denied)return null;const tag='new';
-  const a=await api('/api/chat/sessions','POST',{title:t('New chat','Chat baru')},keyFor(tag));const s=normalizeSession(a?.session);if(!s)throw Error('invalid');state.keys.delete(tag);state.sessions=[s,...state.sessions.filter(x=>x.id!==s.id)];choose(s.id,true);return s}
- async function newFromButton(){if(state.busy||!cap('create_session'))return;state.busy=true;controls();try{await createSession();if(canSend())el('cmdInput').focus()}catch{if(!denied)feedback(t('Could not create the session. Try again.','Sesi tidak dapat dibuat. Coba lagi.'))}finally{state.busy=false;controls()}}
- async function send(e){e?.preventDefault();if(state.busy||!canSend()||el('cmdSend').disabled||denied)return;const raw=val(el('cmdInput').value,2000),text=raw.trim().replace(/^@coordinator\s+/i,'').trim();if(!text||/^@peer(?:\s|$)/i.test(text))return;state.busy=true;controls();let s;const seq=state.seq;
-  try{s=session()||await createSession();if(!s||seq!==state.seq||denied)return;startWait(s.id);const tag=s.id+'\n'+text;
-    const a=await api('/api/chat/sessions/'+encodeURIComponent(s.id)+'/messages','POST',{text,target:'coordinator'},keyFor(tag));if(seq!==state.seq||denied)return;
-    if(!Array.isArray(a?.messages))throw Error('invalid');const merged=normalizeSession({...s,messages:[...new Map([...s.messages,...a.messages].filter(regularObj).map(m=>[m.id,m])).values()]});if(!merged)throw Error('invalid');s.messages=merged.messages;const ts=s.messages.at(-1)?.timestamp;if(ts)s.updated_at=ts;
-    state.keys.delete(tag);state.drafts.delete(s.id);if(state.selected===s.id){if(el('cmdInput').value===raw)el('cmdInput').value='';state.pending=null;waiting();feed();inspect();getRun(true);el('cmdThread').scrollTop=el('cmdThread').scrollHeight;feedback(t('Saved locally · no external delivery','Tersimpan lokal · tidak dikirim keluar'))}recent()
-  }catch{if(!denied&&(!s||state.selected===s.id))feedback(t('Message not confirmed. Refresh before retrying.','Pesan belum terkonfirmasi. Muat ulang sebelum mencoba lagi.'))}finally{state.pending=null;waiting();state.busy=false;controls()}}
+ function wipe(){branches.clear();state.pending=null;state.refreshRequested=false;saveSelection(null);el('linkedWork').open=false;state.seq++;state.runSeq++;state.mode='denied';state.sessions=[];state.selected=null;state.message=null;state.linked=null;state.keys.clear();state.drafts.clear();state.caps={};state.participants=[];state.busy=false;state.search='';el('sessionSearch').value='';el('cmdInput').value='';state.panel='summary';closeDrawer(false);linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback('denied')}
+ // An uncertain POST keeps its idempotency key in memory, scoped to this chat and
+ // exact normalized text. Never key a retry by the current (possibly edited) input.
+ function confirmedPair(owner,reply,key,text){
+   return owner?.id===key&&owner.role==='owner'&&owner.source==='owner_session'&&owner.state==='local_only'&&
+     owner.target==='coordinator'&&owner.text===text&&reply?.role==='coordinator'&&reply.source==='demo_local'&&
+     reply.state==='simulated'&&safeId(reply.id)&&reply.id!==key&&typeof reply.text==='string'&&!!reply.text.trim();
+ }
+ function acknowledge(s,text){
+   const tag=s.id+'\n'+text,submitted=state.keys.get(tag);
+   if(!submitted)return;
+   state.keys.delete(tag);
+   const input=el('cmdInput');
+   if(s.id===state.selected&&input.value===submitted.raw)input.value='';
+   if(state.drafts.get(s.id)===submitted.raw)state.drafts.delete(s.id);
+ }
+ function reconcile(s){
+   for(const [i,m] of s.messages.entries()){
+     const key=state.keys.get(s.id+'\n'+m.text)?.key;
+     if(key&&confirmedPair(m,s.messages[i+1],key,m.text))acknowledge(s,m.text);
+   }
+ }
+ async function load(){
+  if(denied)return;
+  // A manual refresh can still check the owner gate. Do not race its chat list with a POST.
+  if(state.busy){state.refreshRequested=true;return}
+  const seq=++state.seq;
+  try{
+    const a=await api('/api/chat');
+    if(seq!==state.seq||denied)return;
+    if(!regularObj(a)||!['demo','unconfigured'].includes(a.mode)||!Array.isArray(a.sessions)||!regularObj(a.capabilities))throw Error('invalid');
+    state.mode=a.mode;state.caps=a.capabilities;state.participants=(Array.isArray(a.participants)?a.participants:[]).filter(regularObj);
+    state.sessions=a.sessions.slice(0,100).map(normalizeSession).filter(Boolean).sort((x,y)=>(Date.parse(y.updated_at)||0)-(Date.parse(x.updated_at)||0)||x.id.localeCompare(y.id));
+    if(state.sessions.some(s=>s.id===state.keys.get('new')?.key))state.keys.delete('new');
+    if(canSend())state.sessions.forEach(reconcile);
+    const desired=state.selected||priorSelection();const next=state.sessions.find(s=>s.id===desired)||state.sessions[0];
+    if(state.linked&&(!next||state.linked.session!==next.id||state.linked.id!==next.run_id)){branches.clear();state.linked=null;state.runSeq++;linkedFeed();scopedViews()}
+    if(!next){state.selected=null;state.message=null;state.linked=null;recent();feed();header();inspect();controls();feedback()}else choose(next.id,false,true);
+  }catch{
+    if(seq!==state.seq||denied)return;
+    // Hide unreadable sessions. An interruption is recoverable within this tab.
+    // A denied request takes the separate wipe() path and forgets drafts and keys.
+    if(state.selected)state.drafts.set(state.selected,val(el('cmdInput').value,2000));
+    state.mode='offline';branches.clear();state.pending=null;state.caps={};state.participants=[];state.sessions=[];
+    state.selected=null;state.message=null;state.linked=null;state.runSeq++;el('cmdInput').value='';
+    linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback('load');
+  }
+ }
+ async function createSession(forMessage=false){
+   if(!cap('create_session')||denied)return null;
+   const tag='new',{key,raw:title}=keyFor(tag,t('New chat','Chat baru'));
+   const a=await api('/api/chat/sessions','POST',{title},key);
+   const s=normalizeSession(a?.session);
+   if(!s||s.id!==key)throw Error('invalid');
+   state.keys.delete(tag);
+   state.sessions=[s,...state.sessions.filter(x=>x.id!==s.id)];
+   if(forMessage&&state.pending){
+     state.pending.id=s.id;
+     state.drafts.set(s.id,el('cmdInput').value);
+   }
+   choose(s.id,true);return s;
+ }
+ function finishRequest(epoch){
+   if(denied||epoch!==accessEpoch)return;
+   state.pending=null;waiting();state.busy=false;controls();
+   if(state.refreshRequested){state.refreshRequested=false;load()}
+ }
+ async function newFromButton(){
+   if(state.busy||!cap('create_session'))return;
+   const epoch=accessEpoch;state.seq++;state.busy=true;feedback();controls();
+   try{await createSession();if(canSend())el('cmdInput').focus({preventScroll:true})}
+   catch{if(!denied&&epoch===accessEpoch){if(state.drawer==='left')closeDrawer();feedback('session')}}
+   finally{finishRequest(epoch)}
+ }
+ async function send(e){
+   e?.preventDefault();
+   if(state.busy||!canSend()||denied)return;
+   if(el('cmdSend').disabled){if(state.invalid)feedback(state.invalid);return}
+   const input=el('cmdInput'),raw=val(input.value,2000),text=messageText(raw);
+   if(!text||/^@peer(?:\s|$)/i.test(text))return;
+   // Transfer focus before disabling Send, never when a late reply arrives.
+   input.focus({preventScroll:true});
+   const epoch=accessEpoch;
+   state.seq++;state.busy=true;feedback();controls();startWait(state.selected);
+   let s=session();
+   try{
+     if(!s)s=await createSession(true);
+     if(!s||epoch!==accessEpoch||denied)return;
+     const {key}=keyFor(s.id+'\n'+text,raw);
+     const a=await api('/api/chat/sessions/'+encodeURIComponent(s.id)+'/messages','POST',{text,target:'coordinator'},key);
+     if(epoch!==accessEpoch||denied)return;
+     if(!Array.isArray(a?.messages)||a.messages.length!==2||!confirmedPair(...a.messages,key,text))throw Error('invalid');
+     const merged=normalizeSession({...s,messages:[...new Map([...s.messages,...a.messages].map(m=>[m.id,m])).values()]});
+     s.messages=merged.messages;
+     const ts=s.messages.at(-1)?.timestamp;if(ts)s.updated_at=ts;
+     acknowledge(s,text);
+     if(state.selected===s.id){
+       const thread=el('cmdThread'),atEnd=thread.scrollHeight-thread.clientHeight-thread.scrollTop<40;
+       state.pending=null;waiting();feed();inspect();getRun(true);
+       if(atEnd)thread.scrollTop=thread.scrollHeight;
+       if(!input.value&&!state.invalid&&state.tab==='chat')feedback('saved');
+     }
+     recent();
+   }catch{
+     if(epoch===accessEpoch&&!denied&&(!s||state.selected===s.id))feedback('unconfirmed');
+   }finally{finishRequest(epoch)}
+ }
  function syncPanels(){el('showInspector').setAttribute('aria-expanded',String(compact()?state.drawer==='right':state.right));el('showSessions').setAttribute('aria-expanded',String(compact()?state.drawer==='left':state.left))}
  function closeDrawer(restore=true){const was=state.drawer;state.drawer='';app.dataset.drawer='';syncPanels();for(const id of ['chatSessions','chatInspector']){const pane=el(id);pane.removeAttribute?.('aria-modal');pane.removeAttribute?.('role');pane.inert=false}el('conversationPane').inert=false;if(was&&restore&&state.focusBack?.isConnected)state.focusBack.focus();state.focusBack=null;}
  function openSide(side,origin){if(compact()){if(state.drawer===side){closeDrawer();return}closeDrawer(false);state.focusBack=(!origin||origin.closest?.('#chatSessions,#chatInspector'))?el(side==='left'?'showSessions':'showInspector'):origin;state.drawer=side;app.dataset.drawer=side;syncPanels();const node=el(side==='left'?'chatSessions':'chatInspector');node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');el('conversationPane').inert=true;el(side==='left'?'chatInspector':'chatSessions').inert=true;(side==='left'?el('hideSessions'):el('hideInspector')).focus()}
@@ -2179,8 +2400,19 @@ function installWorkspace(){
  on('paneBackdrop','click',()=>closeDrawer());on('findChats','click',()=>{if(!state.left&&!compact()){state.left=true;app.dataset.left='true'}el('searchLine').hidden=!el('searchLine').hidden;el('findChats').setAttribute('aria-expanded',String(!el('searchLine').hidden));if(!el('searchLine').hidden)el('sessionSearch').focus()});
  on('sessionSearch','input',()=>{state.search=val(el('sessionSearch').value,100);recent()});
  for(const [id,panel] of [['inspectSummary','summary'],['inspectActivity','activity'],['inspectPreferences','preferences'],['myPreferences','preferences'],['openFiles','files']])on(id,'click',()=>openRight(panel,el(id)));
- on('newChat','click',newFromButton);on('refreshChat','click',()=>refresh(true));on('cmdForm','submit',send);on('cmdInput','input',()=>{feedback();controls()});
- on('cmdInput','keydown',e=>{if(e.key==='Escape'){el('peerOptions').hidden=true;el('cmdInput').setAttribute('aria-expanded','false');return}
+ on('newChat','click',newFromButton);on('refreshChat','click',()=>refresh(true));on('cmdForm','submit',send);on('cmdInput','input',()=>{
+   if(state.feedback&&state.feedback!==state.invalid)feedback(state.invalid);
+   controls();
+ });
+ on('cmdSend','pointerdown',e=>{
+   if(e.button===0&&document.activeElement===el('cmdInput'))e.preventDefault();
+ });
+ on('dismissToast','click',dismissFeedback);
+ document.addEventListener('keydown',e=>{
+   if(e.key!=='Escape'||e.defaultPrevented||state.drawer||!state.feedback||sheet.open||el('archiveDialog').open)return;
+   e.preventDefault();dismissFeedback();
+ });
+ on('cmdInput','keydown',e=>{if(e.key==='Escape'&&!el('peerOptions').hidden){e.preventDefault();el('peerOptions').hidden=true;el('cmdInput').setAttribute('aria-expanded','false');return}
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){if(!el('peerOptions').hidden){e.preventDefault();const prefix=el('cmdInput').value.trim().slice(1).toLowerCase();if('coordinator'.startsWith(prefix)){el('cmdInput').value='@coordinator ';controls()}return}e.preventDefault();send(e)}});
  let oldGrip=null;const grip=el('inspectGrip'),width=n=>{n=Math.min(460,Math.max(292,n));app.style.setProperty('--resized-inspector',n+'px');grip.setAttribute('aria-valuenow',String(n))};
  grip.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const cur=Number(grip.getAttribute('aria-valuenow'))||338;width(e.key==='Home'?292:e.key==='End'?460:cur+(e.key==='ArrowLeft'?12:-12))});
@@ -2188,7 +2420,7 @@ function installWorkspace(){
  media.addEventListener?.('change',()=>closeDrawer(false));
  document.addEventListener('keydown',e=>{if(!state.drawer)return;if(e.key==='Escape'){e.preventDefault();closeDrawer();return}if(e.key!=='Tab')return;const pane=el(state.drawer==='left'?'chatSessions':'chatInspector');const list=[...pane.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary,[tabindex="0"]')].filter(x=>x.getClientRects?.().length);if(!list.length)return;const first=list[0],last=list.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
  for(const [kind,prefix] of [['agents','agentScope'],['logs','historyScope']])for(const [size,scope] of [['Workspace','workspace'],['Chat','chat']])on(prefix+size,'click',()=>{state.scopes[kind]=scope;scopedViews()});
- function languageChanged(){applyCopy();header();recent();feed();linkedFeed();scopedViews();inspect();controls();feedback()}
+ function languageChanged(){applyCopy();header();recent();feed();linkedFeed();scopedViews();inspect();controls();feedback(state.feedback)}
  applyCopy();syncPanels();recent();feed();header();inspect();controls();feedback();return {activeView,languageChanged,wipe,load};
 }
 let workspace=installWorkspace();refresh(true);

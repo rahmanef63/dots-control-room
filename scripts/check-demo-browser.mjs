@@ -298,7 +298,71 @@ async function checkRunScope(width,height,theme){
    output.push({width,height,mode:'linked run / stale workspace / '+theme,checks:checks.length,coverage:checks});
  }finally{await ctx.close();await f.close()}
 }
+// Exercise the built Worker and a delayed loopback reply. Only the second
+// response is deliberately lost, after the real fixture has saved the pair.
+async function checkComposer(width,height){
+ const origin='http://127.0.0.1:4173',f=await createDemoFixture(worker,{origin});
+ const tap=width<720,ctx=await browser.newContext({offline:true,serviceWorkers:'block',viewport:{width,height},
+    isMobile:tap,hasTouch:tap,reducedMotion:tap?'reduce':'no-preference',colorScheme:tap?'dark':'light'});
+ const checks=[],keys=[],errors=[],gate=Promise.withResolvers();
+ const check=(v,msg)=>{assert.ok(v,msg);checks.push(msg)};
+ try{
+  await ctx.route('**/*',async route=>{
+   const r=route.request(),url=new URL(r.url());
+   if(url.origin!==origin){errors.push('foreign origin');return route.abort()}
+   if(url.pathname==='/api/live')return route.fulfill({status:204,body:''});
+   const send=r.method()==='POST'&&url.pathname.endsWith('/messages');
+   if(send)keys.push(await r.headerValue('idempotency-key'));
+   const response=await f.request(url.href,{method:r.method(),headers:await r.allHeaders(),body:r.postDataBuffer()||undefined});
+   if(send&&keys.length===1)await gate.promise;
+   if(send&&keys.length===2)return route.fulfill({status:503,json:{error:'unavailable'}});
+   return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+  });
+  const page=await ctx.newPage();
+  page.on('pageerror',e=>errors.push(e.name));page.setDefaultTimeout(8000);
+  await page.goto(origin,{waitUntil:'domcontentloaded'});
+  const input=page.locator('#cmdInput'),send=page.locator('#cmdSend');
+  const box=()=>page.evaluate(()=>['cmdForm','cmdInput','cmdSend'].map(id=>{
+   const {x,y,width,height}=document.getElementById(id).getBoundingClientRect();return [x,y,width,height];
+  }));
+  const stable=async stage=>{
+   assert.deepEqual(await box(),bounds,stage);
+   check(await input.evaluate(e=>document.activeElement===e),stage+' retains focus and geometry');
+  };
+  await readable(page,'#cmdFeed','What changed in the mobile drawer?');
+  await page.evaluate(()=>document.fonts.ready);
+  const tally=await page.locator('#workspaceAvatar').getAttribute('data-count');
+  await input.focus();
+  const bounds=await box();
+  await input.fill('Check the sample spacing.');
+  check(keys.length===0&&tally===await page.locator('#workspaceAvatar').getAttribute('data-count'),'activation never sends a draft or changes the tally');
+  if(tap)await send.tap();else await input.press('Enter');
+  await readable(page,'#waitText','Waiting for reply');
+  await stable('Pending');
+  await input.press('Enter');await input.fill('Second sample draft');
+  check(keys.length===1&&await send.isDisabled(),'only one submission while the first is pending');
+  gate.resolve();
+  await readable(page,'#cmdFeed','Check the sample spacing.');
+  await stable('First reply');
+  check(await input.inputValue()==='Second sample draft','later draft retained');
+  await input.press('Enter');await readable(page,'#cmdAlert','not confirmed');
+  await stable('Missing confirmation');
+  const close=await page.locator('#dismissToast').boundingBox();
+  check(close&&close.width>=44&&close.height>=44&&close.y+close.height<=bounds[0][1],'dismissible error above input');
+  await page.keyboard.press('Escape');await page.locator('#dismissToast').waitFor({state:'hidden'});
+  check(await input.inputValue()==='Second sample draft','Escape retains unsaved content');
+  await input.press('Enter');await readable(page,'#cmdStatus','Saved locally');
+  await stable('Retry');
+  check(keys.length===3&&keys[1]&&keys[1]===keys[2]&&keys[1]!==keys[0],'same retry key, distinct turns');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await readable(page,'#cmdFeed','Second sample draft');
+  check(await page.locator('#cmdFeed').getByText('Second sample draft',{exact:true}).count()===1,'one stored copy after retry and reload');
+  check(!errors.length,'no page errors or external requests');
+  output.push({width,height,mode:'composer / '+(tap?'tap':'Enter'),checks:checks.length,coverage:checks});
+ }finally{gate.resolve();await ctx.close();await f.close()}
+}
 try{
+ if(audit)for(const [width,height] of [[1440,900],[390,844],[320,480]])await checkComposer(width,height);
  if(audit)for(const [width,height,theme] of [[320,700,'light'],[390,844,'dark'],[768,920,'light'],[1440,900,'dark']])await checkRunScope(width,height,theme);
  await caseRun(1440,900,'demo',true);
  await caseRun(390,844,'demo',true);

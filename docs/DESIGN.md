@@ -1,6 +1,6 @@
 # Workspace design contract
 
-**Interface generation v36 · template 0.3.0 · HTTP API 0.2.0.** These numbers describe different things. The implementation is [the shipped workspace](../ui/dashboard.html); the [README gallery](../README.md) is a set of locally captured examples, not a second implementation.
+**Template 0.3.1 · HTTP API 0.2.0.** Use the [shipped workspace](../ui/dashboard.html) for current layout and behavior. The [README gallery](../README.md) documents the v36 interface in 0.3.0.
 
 ## A conversation, not a status wall
 
@@ -25,7 +25,11 @@ Check a linked and an unlinked session. Open/close a narrow-screen drawer with t
 
 Update captures only from the [synthetic fixture](../scripts/demo-fixture.mjs) after the UI change, with reviewed still alternatives to the GIF. Never use a private screenshot, actual owner message, third-party chat, connection detail or copied session data to demonstrate a feature.
 
-## v36 interaction rules
+## Interaction rules
+
+- **Composer.** Reserve space for the keyboard hint. Keep the input focused during a send. Put progress in the thread and float feedback outside the input layout. Successful saves use a polite status. Errors use a persistent alert with a close control. Dismissing a notice does not clear the draft.
+- **Retry.** Match a local owner message and its simulated reply to the original session, request key and text. Only clear the original draft if its raw value still matches. Keep the key in memory on an uncertain response. Clear private state on lost access.
+- **Focus.** React to input focus, a fresh tap or a conversation click with a short nod. Skip it when motion is paused or reduced, the tab is hidden, the device is offline or access has been denied. Activation sends no draft and does not change agent status.
 
 - **Chat scope.** Use only the selected session’s explicit run ID and the highest direct report sequence for each assigned slot. Count distinct slots with a running report at most two minutes old and an unexpired run. Never combine the count with a separate workspace checkpoint. The hosted starter has no command-run transport. An external adapter must also verify owner, session, command, origin and run before projecting any activity.
 - **Presence.** Render the original inline SVG portrait with a pink headset character and up to six mint companions. Fill from the center out, alternating sides. Five appear as three left and two right. Finished and blocked slots leave the group. Missing or expired evidence remains neutral. An offline browser gets the sleeping pose. No part of the drawing establishes a network connection. Artwork gradients stay fixed across themes.
