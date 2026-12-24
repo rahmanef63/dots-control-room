@@ -1,10 +1,10 @@
 # Dots Control Room
 
-Open a chat, see which assignments have a report, and follow a blocker down to the next step. The Inspector keeps the selected conversation in view while you switch to Table, Kanban or Activity history.
+Follow an assignment from chat to its latest report. When a teammate finishes, the avatar, Inspector, Table, Kanban and Activity history agree on who is still working.
 
-![Synthetic v36 Chat showing six release checks in progress, a headset mascot with three teammates on each side and the selected conversation’s Inspector.](docs/media/v36-chat.png)
+![Synthetic v44 Chat showing six release checks in progress, a headset mascot with three teammates on each side and the selected conversation’s Inspector.](docs/media/v44-chat.png)
 
-**Template 0.3.1 · HTTP API 0.2.0 · MIT.** This independent starter includes a local simulator. The gallery shows the v36 interface from 0.3.0 with synthetic messages, tasks and reports. The current composer and Inspector include the refinements below.
+**Template 0.4.0 · HTTP API 0.2.0 · MIT.** This release brings the v44 report views to the independent starter. All screenshots and the GIF come from its local synthetic demo. The template includes no hosted agent runtime.
 
 ## Run it locally
 
@@ -23,7 +23,7 @@ Use **Ctrl+C** to stop and discard the in-memory database. Restart for a fresh r
 <details>
 <summary>Play the 12-second synthetic walkthrough (GIF)</summary>
 
-![Accelerated local run from Send and Waiting for reply through six, five and zero reported active, expanding an agent and prior reports, Table, Kanban and Activity history.](docs/media/v36-workflow.gif)
+![Accelerated local run from Send and Waiting for reply through six, five and zero reported active, expanding an agent and prior reports, Table, Kanban and Activity history.](docs/media/v44-workflow.gif)
 
 The playback is accelerated. Its timing does not measure a live agent. The stills below show the same example without motion.
 
@@ -34,17 +34,17 @@ The playback is accelerated. Its timing does not measure a live agent. The still
 
 **Inspector** shows the latest state per assignment. The language check has a completed step, a blocker and a queued follow-up. The other five assignments remain independently expandable.
 
-![Synthetic v36 desktop Inspector with the blocked language check expanded beside completed and in-progress checks.](docs/media/v36-tree.png)
+![Synthetic v44 desktop Inspector with the blocked language check expanded beside completed and in-progress checks.](docs/media/v44-tree.png)
 
-**Agents → Selected chat** uses one run for both views. **Workspace** shows the separate coordinator checkpoint.
+**Agents → Workspace** follows one run with recent direct reports. Toggle **Table** and **Kanban** to see the same four active checks, one result and one blocker.
 
 | Table | Kanban |
 | --- | --- |
-| ![Synthetic v36 table of six assignments with their most recent reports and local times.](docs/media/v36-agents-table.png) | ![Synthetic v36 Kanban grouping the same assignments into Done, In progress and Blocked lanes.](docs/media/v36-agents-kanban.png) |
+| ![Synthetic v44 table of six assignments with their most recent reports and local times.](docs/media/v44-agents-table.png) | ![Synthetic v44 Kanban grouping the same assignments into Done, In progress and Blocked lanes.](docs/media/v44-agents-kanban.png) |
 
-**Activity history → Selected chat** lists the actual recorded updates, newest first. More than one update can belong to a single assignment.
+**Activity history → Workspace** keeps the same run selected. Each update has its own timestamp. Earlier progress is labeled “Reported” once a newer update arrives.
 
-![Synthetic v36 history with a glossary blocker, a keyboard result and earlier progress in the same run.](docs/media/v36-history.png)
+![Synthetic v44 history with a glossary blocker, a keyboard result and earlier progress in the same run.](docs/media/v44-history.png)
 
 </details>
 
@@ -53,9 +53,13 @@ The playback is accelerated. Its timing does not measure a live agent. The still
 
 | Chat | Inspector |
 | --- | --- |
-| ![Synthetic mobile Chat with the release review and a collapsed activity summary above the composer.](docs/media/v36-mobile-chat.png) | ![Synthetic mobile Inspector showing six agents, a glossary blocker, subtasks and an earlier report.](docs/media/v36-mobile-inspector.png) |
+| ![Synthetic mobile Chat with the release review and a collapsed activity summary above the composer.](docs/media/v44-mobile-chat.png) | ![Synthetic mobile Inspector showing six agents, a glossary blocker, subtasks and an earlier report.](docs/media/v44-mobile-inspector.png) |
 
 </details>
+
+## Which reports am I seeing?
+
+Open **Agents** after sending the example. A linked chat starts on **Selected chat**. Switch to **Workspace**, open **Activity history** and compare the visible slots with the Inspector. Use **Checkpoints** to look up a coordinator snapshot. Return to **Chat** to see only that conversation’s assignments.
 
 ## What the starter includes
 
@@ -63,13 +67,21 @@ The playback is accelerated. Its timing does not measure a live agent. The still
 | --- | --- | --- |
 | Chat and history | Temporary SQLite data and fixed simulated replies | Create and list sessions in fresh D1. Sending is disabled. |
 | Assignments and reports | Examples go through the bundled reporting API | Authorized checkpoints and ticket-scoped reports for up to six slots |
-| Tree, Inspector, Table and Kanban | Select a linked example or a workspace checkpoint | Requires a stored link to show run evidence in a chat. The generic chat API does not create that link. |
+| Tree, Inspector, Table and Kanban | Follow one run or browse coordinator checkpoints | Workspace reads direct reports. Chat requires an explicit run link, which the generic chat API does not create. |
 | Event start, receipts, warm follow-up | No native runtime or performance test | Optional [external MCP Events contract](docs/TRIGGERS.md#optional-v36-event-contract) only. No server, subscription or scheduler is installed. |
 | Peers and files | `@coordinator` stays local. `@peer` is disabled. | No peer pairing, OpenBot delivery or file upload |
 
-The animated dots by the composer mean **waiting for a reply**. They do not show token streaming. The headset’s companions count recent running reports for this chat only. A missing or expired report leaves activity unknown. Open the tree to read what was last recorded.
+The animated dots in Chat mean **waiting for a reply**. They do not show token streaming. Each companion represents one assigned slot with a recent running report.
 
 **Using OpenBot?** [Copy the read-only OpenBot setup prompt](docs/TRIGGERS.md#openbot-quickstart) to check your own installation. A slot report alone cannot establish a bidirectional chat connection.
+
+## Changes in 0.4.0
+
+- **Selected chat** follows only that conversation’s explicit run link. An unlinked chat shows no borrowed activity.
+- **Workspace** shows one recent run, preferring one with active reports. The header, Inspector and board use the same slots. Switching between Agents and Activity history preserves your selection.
+- **Checkpoints** keeps the coordinator’s snapshots and older reports available separately. Neither a coordinator nor an old snapshot adds to the running count.
+- Reports age out after two minutes or when their reporting window ends. Missing or outdated evidence stays unknown. Zero active requires a current report for every slot. The Inspector still shows recorded results.
+- The [previous v36 walkthrough](docs/media/v36-workflow.gif) remains available. Storage, permissions and HTTP routes are unchanged.
 
 ## Changes in 0.3.1
 

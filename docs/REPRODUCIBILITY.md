@@ -72,22 +72,22 @@ On the v18 source baseline the clean-room check passed on **Linux, Node 24.24.0,
 
 Run `npm run build` then `node scripts/check-demo-browser.mjs --deep` in a clean tree with Playwright and Chromium. The local browser test delays a real fixture response, checks the input and button positions, verifies keyboard focus, and inspects the floating error and retry path. For a manual check, type a new draft while the first request is pending. On confirmation the second draft must still be in its original chat.
 
-## Reproduce the v36 interface and media
+## Reproduce the v44 interface and media
 
-The pinned gallery comes from 0.3.0. Use that revision for the original layout. Running the capture script on the current revision previews any layout changes for review.
+The current synthetic gallery comes from 0.4.0. The v18, v29 and v36 media keep their original filenames and byte checks. Use revision 0.3.0 for the v36 capture script.
 
 Use a clean extraction. `npm run demo:swarm` runs the public build and the same loopback preview with an extra Release review session. Open the printed URL in a fresh profile. A first saved coordinator message there schedules one synthetic sequence. A second send or replay does not start a duplicate run. No other chat starts that scenario. After a short local wait, observe six reported active, then five, four and finally zero. One of the six checks remains blocked. Reload and compare the selected chat, Inspector, Table, Kanban and History. Stop the process before restarting.
 
-The ordinary demo and hosted HTTP contracts are unchanged. Only the optional loopback scenario adds a `simulation` phase to the example run response. It uses the existing assignment and direct-report endpoints with temporary tickets. While the replay is queued or playing, the visible client checks the selected run every 500 ms. Other linked runs refresh every 15 seconds. These UI reads have no relation to an external runner’s standby window.
+The ordinary demo and hosted HTTP contracts are unchanged. Only the optional loopback scenario adds a `simulation` phase to the example run response. It uses the existing assignment and direct-report endpoints with temporary tickets. While the replay is queued or playing, the visible client checks the selected run every 500 ms. Other linked runs refresh every five seconds while visible. Workspace requests the most recent 20 headers and reads up to three run details per pass, including the current selection. A pending scan with no active evidence continues at 500 ms intervals. A new active run can take several passes to appear. These UI reads have no relation to an external runner’s standby window.
 
 For maintainers with Node 24+, a locally resolvable Playwright, sandbox-capable Chromium and FFmpeg with GIF palette filters, use a **new** sibling directory.
 
 ```sh
 npm run build
 node scripts/check-demo-browser.mjs --deep
-node scripts/capture-v36.mjs ../dots-captures
+node scripts/capture-v44.mjs ../dots-captures
 ```
 
 Set `CHROME_PATH` to a local Chromium executable if needed. The capture script starts a fresh loopback server, blocks requests to other origins, performs the real form submission and clicks, takes seven PNGs and encodes a time-compressed 12-second GIF at 12 fps. It never installs dependencies or updates approved media automatically. Captures vary with local timestamps, fonts and animation phases. Review every image and every distinct animation frame, including any SVG references and metadata. New editions need new filenames and SHA-256 pins. Follow [the release checklist](PUBLIC_RELEASE.md).
 
-The deep browser test separately injects stale, mismatched, offline and denied cases into isolated fixtures. It checks visible SVG geometry and Inspector counts at 320, 390, 768 and 1440 CSS pixels with reduced motion, using English/dark and Indonesian/light cases. No staging account, private gateway or real phone is involved.
+The deep browser test separately injects stale, mismatched, offline and denied cases into isolated fixtures. It checks expiry and recovery, rejects conflicting evidence and compares individual slots across the avatar, Inspector, Table, Kanban and history after leaving Checkpoints. It checks visible SVG geometry and Inspector counts at 320, 390, 768 and 1440 CSS pixels with reduced motion, using English/dark and Indonesian/light cases. No staging account, private gateway or real phone is involved.

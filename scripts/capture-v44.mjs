@@ -36,7 +36,7 @@ async function still(page,key){
  await page.mouse.move(1,1);
  await sleep(160);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth&&scrollY===0));
- const bytes=await page.screenshot({path:join(out,'v36-'+key+'.png')});
+ const bytes=await page.screenshot({path:join(out,'v44-'+key+'.png')});
  console.log(key,inspectDemoImage(bytes,'png'));
 }
 async function record(page){
@@ -64,6 +64,8 @@ try{
  await click('#cmdSend');await page.getByText(/Waiting for reply/).waitFor();
  await page.getByText(/Queued · local example/).waitFor();
  await count(6);await sleep(370);
+ if(await page.isVisible('#dismissToast'))await click('#dismissToast');
+ await page.waitForSelector('#cmdToast',{state:'hidden'});
  await click('#linkedWorkLabel');await sleep(480);
  await still(page,'chat');
  await click(childRow('#linkedWorkRows',2));
@@ -81,11 +83,18 @@ try{
  await sleep(450);
  await page.mouse.move(540,260);await page.mouse.wheel(0,-900);await sleep(210);
  await still(page,'tree');await still(phone,'mobile-inspector');
- await click('#tab-agents');await click('#agentScopeChat');
+ await click('#tab-agents');
+ assert.equal(await page.getAttribute('#agentScopeChat','aria-pressed'),'true');
+ await click('#agentScopeWorkspace');
+ await page.waitForSelector('#agentScopeData li[data-slot]');
+ assert.equal(await page.locator('#agentScopeData li[data-state=running]').count(),4);
+ assert.match(await page.innerText('#agentScopeData .ws-inspect-sub'),/Last report .+UTC/);
  await sleep(450);await still(page,'agents-table');await sleep(680);
  await page.locator('#agentScopeData').getByRole('button',{name:'Kanban',exact:true}).click();
  await sleep(370);await still(page,'agents-kanban');await sleep(800);
- await click('#tab-logs');await click('#historyScopeChat');
+ await click('#tab-logs');
+ assert.equal(await page.getAttribute('#historyScopeWorkspace','aria-pressed'),'true');
+ await page.waitForSelector('#historyScopeData li[data-slot]');
  await sleep(600);await still(page,'history');await sleep(780);
  await click('#tab-chat');await click(childRow('#linkedRoster',3));
  await count(0);
@@ -100,7 +109,7 @@ try{
    while(ix+1<frames.length&&Math.abs(frames[ix+1].at-at)<Math.abs(frames[ix].at-at))ix++;
    writeFileSync(join(scratch,String(i).padStart(3,'0')+'.png'),frames[ix].png);
  }
- const gif=join(out,'v36-workflow.gif');
+ const gif=join(out,'v44-workflow.gif');
  const result=spawnSync('ffmpeg',['-v','error','-framerate',String(fps),'-i',join(scratch,'%03d.png'),
    '-filter_complex','scale=1088:-1:flags=lanczos,split[s][p];[p]palettegen=max_colors=144[pal];[s][pal]paletteuse=dither=none:diff_mode=rectangle',
    '-map_metadata','-1','-loop','0',gif],{stdio:'inherit'});

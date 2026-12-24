@@ -58,7 +58,9 @@ async function caseRun(width,height,mode,deep){
      }catch(e){if(!String(e).includes('closed'))errors.push(String(e).slice(0,130));try{await route.abort();}catch{}}
    });
    const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message.slice(0,130)));page.setDefaultTimeout(7000);
-   // Playwright's offline mode blocks real network. Only the routed local Worker is reachable.
+   // The isolated context can reach only the intercepted Worker. Report that
+   // local connection as online. checkRunScope toggles actual offline events.
+   await page.addInitScript(()=>Object.defineProperty(navigator,'onLine',{value:true}));
    await page.goto(origin,{waitUntil:'domcontentloaded'});
    const el=id=>page.locator('#'+id), small=width<720;let keepActivity=false;
    const has=async id=>await el(id).count()>0&&await el(id).isVisible();
@@ -153,6 +155,10 @@ async function caseRun(width,height,mode,deep){
        const phrase='Browser fixture follow-up '+width;
        await el('cmdInput').fill(phrase);await el('cmdSend').click();
        await readable(page,'#cmdFeed',phrase);await readable(page,'#cmdFeed','No agent was contacted.');
+       await el('cmdToast').waitFor({state:'visible'});
+       await tab('agents');
+       check(!await has('cmdToast'),'the chat success toast cannot cover Workspace or Checkpoints');
+       await tab('chat');
        await page.reload({waitUntil:'domcontentloaded'});await readable(page,'#cmdFeed',phrase);
        check(true,'reply labelled local and transcript persists after browser reload');
        await session('Handoff notes');check(!(await el('cmdFeed').innerText()).includes(phrase),'new local follow-up never appears in other session');
@@ -164,21 +170,28 @@ async function caseRun(width,height,mode,deep){
        check(true,'unpaired peer is labelled at composer');
      }
      if(!small){await el('inspectActivity').click();await readable(page,'#wsInspection','Keyboard and mobile review');keepActivity=true;}
-     await tab('agents');await el('viewTable').click();
+     await tab('agents');
+     check(await el('agentScopeChat').getAttribute('aria-pressed')==='true','a linked session opens its own run by default');
+     await readable(page,'#agentScopeData','Review the mobile drawer');
      await el('agentScopeWorkspace').click();
+     await readable(page,'#agentScopeData','Keyboard and mobile review');
+     check(await el('agentScopeData').locator('li[data-slot]').count()===2,'Workspace chooses one reported run, excluding coordinator and other checkpoints');
+     await el('agentScopeArchive').click();await el('viewTable').click();
      await readable(page,'#agentTableView','Review the translation');
-     check(await el('agents').locator('[data-trigger^="agent:"]').count()===7,'Workspace shows the coordinator and six separate agent slots');
+     check(await el('agents').locator('[data-trigger^="agent:"]').count()===7,'Checkpoints retain the coordinator and six separate agent slots');
      if(deep){const contribution=el('agents').locator('[data-trigger="agent:3"]');await contribution.click();
        await el('sheet').waitFor({state:'visible'});await readable(page,'#sheet','Review the translation');
        await page.keyboard.press('Escape');await el('sheet').waitFor({state:'hidden'});
        check(await contribution.evaluate(n=>n===document.activeElement),'agent details opens and returns keyboard focus on close');}
      await el('viewKanban').click();await readable(page,'#agentBoard','Review the translation');
-     await within();check(true,'Workspace Table and Kanban read the same sample assignment');
+     await within();check(true,'Checkpoint Table and Kanban read the same sample assignment');
      await el('agentScopeChat').click();const sub=el('agentScopeData');
      await readable(page,'#agentScopeData','Review the mobile drawer');await sub.getByRole('button',{name:'Kanban',exact:true}).click();
      check(await sub.locator('.ws-scoped-cards .ws-linked-row').count()===2,'selected chat Kanban holds exactly its two assignments');
      check(!(await sub.innerText()).includes('Review the translation'),'unrelated Workspace slot excluded from selected chat view');
-     await tab('logs');await page.locator('#history button').first().waitFor({state:'visible'});
+     await tab('logs');
+     check(await el('historyScopeChat').getAttribute('aria-pressed')==='true','History preserves the selected scope');
+     await el('historyScopeArchive').click();await page.locator('#history button').first().waitFor({state:'visible'});
      check(await page.locator('#history button').count()===2,'both workspace checkpoints present in Activity history');await within();
      await el('historyScopeChat').click();await readable(page,'#historyScopeData','first draft does not label');
      check(await el('historyScopeData').locator('.ws-linked-row').count()===5,'selected chat History shows exactly the five actual reports');
@@ -286,7 +299,47 @@ async function checkRunScope(width,height,theme){
    await refresh('');await count(5);
    await ctx.setOffline(true);await page.waitForSelector('#workspaceAvatar[data-mood="sleep"][data-count="0"]');
    await ctx.setOffline(false);await count(5);check(true,'offline sleeps and reconnect restores selected run');
-   for(const n of [4,3,2,1,0])await advance(n);
+   const tab=async name=>{
+     if(!await page.locator('#tab-'+name).isVisible())await click('#showSessions');
+     await click('#tab-'+name);await page.waitForSelector('#screen-'+name);
+   };
+   const parity=async (name,slots)=>{
+     await count(slots.length);
+     const actual=await page.evaluate(name=>{
+       const ids=selector=>Array.from(document.querySelectorAll(selector),el=>+el.closest('[data-slot]').dataset.slot).sort();
+       return [
+         ids('.ws-member[visibility="visible"]'),
+         ids('#linkedRoster .ws-branch>summary .ws-state-line[data-state=running]'),
+         ids(name==='logs'?'#historyScopeData .ws-state-line[data-state=running]':'#agentScopeData li[data-state=running]')
+       ];
+     },name);
+     assert.deepEqual(actual,[slots,slots,slots]);
+     check(true,'avatar, Inspector and '+name+' show exactly slots '+slots.join(','));
+     await fit();
+   };
+   await tab('agents');await parity('agents',[2,3,4,5,6]);
+   await click('#agentScopeWorkspace');await parity('agents',[2,3,4,5,6]);
+   check(/\d{2}[:.]\d{2}/.test(await page.innerText('#agentScopeData .ws-inspect-sub')),'last report has a localized timestamp');
+   await click('#agentScopeData .ws-scope-switch button:last-child');await parity('agents',[2,3,4,5,6]);
+   // Advance only the browser clock. Persisted reports and their sequence numbers stay unchanged.
+   await page.clock.install({time:new Date(Date.now()+125000)});
+   await page.waitForSelector('#workspaceAvatar[data-mood=unknown]');
+   await parity('agents',[]);
+   check(await page.locator('#agentScopeData li[data-state=unknown]').count()===6,'expiry clears presence and preserves the six archived states');
+   await page.clock.setSystemTime(new Date(Date.now()+1000));await parity('agents',[2,3,4,5,6]);
+   await tab('logs');await parity('logs',[2,3,4,5,6]);
+   await click('#historyScopeArchive');
+   await page.waitForSelector('#workspaceAvatar[data-mood="unknown"][data-count="0"]');
+   await page.selectOption('#direct-run-select',f.runId);
+   await click('#historyScopeWorkspace');await parity('logs',[2,3,4,5,6]);
+   await advance(4);await parity('logs',[2,4,5,6]);
+   await tab('chat');await count(4);
+   for(const n of [3,2,1,0])await advance(n);
+   await tab('agents');await page.waitForSelector('#workspaceAvatar[data-mood=awake]');
+   await parity('agents',[]);
+   check(await page.locator('#agentScopeData li[data-state=done]').count()===5&&
+     await page.locator('#agentScopeData li[data-state=blocked]').count()===1,'five results, one blocker, no active agents');
+   await tab('chat');await count(0);
    check(await page.locator('#linkedProgress progress').evaluate(n=>n.max===6&&n.value===5),'blocked is neither done nor active');
    if(mobile){
      await click('#showInspector');await click('#linkedRoster [data-slot="3"] .ws-branch > summary');await fit();
