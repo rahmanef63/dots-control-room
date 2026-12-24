@@ -1,6 +1,6 @@
 # Workspace design contract
 
-**Interface generation: v29. Template and HTTP API: 0.2.0.** These numbers describe different things. The implementation is [the shipped workspace](../ui/dashboard.html); the [README gallery](../README.md) is a set of locally captured examples, not a second implementation.
+**Interface generation v36 · template 0.3.0 · HTTP API 0.2.0.** These numbers describe different things. The implementation is [the shipped workspace](../ui/dashboard.html); the [README gallery](../README.md) is a set of locally captured examples, not a second implementation.
 
 ## A conversation, not a status wall
 
@@ -21,6 +21,14 @@
 
 ## Before changing a component
 
-Check a linked and an unlinked session. Open/close a narrow-screen drawer with the keyboard and confirm focus returns to the triggering control. Verify that a long message wraps, the composer remains available, an unavailable action stays clearly disabled, and no drawer creates page-level horizontal scroll. Inspect both themes; do not claim accessibility compliance based only on screenshots. See the [local regression checks](REPRODUCIBILITY.md#verify-the-public-v29-workspace).
+Check a linked and an unlinked session. Open/close a narrow-screen drawer with the keyboard and confirm focus returns to the triggering control. Verify that a long message wraps, the composer remains available, an unavailable action stays clearly disabled, and no drawer creates page-level horizontal scroll. Inspect both themes; do not claim accessibility compliance based only on screenshots. See the [local regression checks](REPRODUCIBILITY.md#verify-the-public-workspace).
 
 Update captures only from the [synthetic fixture](../scripts/demo-fixture.mjs) after the UI change, with reviewed still alternatives to the GIF. Never use a private screenshot, actual owner message, third-party chat, connection detail or copied session data to demonstrate a feature.
+
+## v36 interaction rules
+
+- **Chat scope.** Use only the selected session’s explicit run ID and the highest direct report sequence for each assigned slot. Count distinct slots with a running report at most two minutes old and an unexpired run. Never combine the count with a separate workspace checkpoint. The hosted starter has no command-run transport. An external adapter must also verify owner, session, command, origin and run before projecting any activity.
+- **Presence.** Render the original inline SVG portrait with a pink headset character and up to six mint companions. Fill from the center out, alternating sides. Five appear as three left and two right. Finished and blocked slots leave the group. Missing or expired evidence remains neutral. An offline browser gets the sleeping pose. No part of the drawing establishes a network connection. Artwork gradients stay fixed across themes.
+- **Tree.** A native disclosure per slot shows its task, latest reported state, local timestamp and subtasks. A second disclosure preserves earlier reports. Chat and Inspector branches expand independently. On user activation, reveal the opened content inside its own pane. Keep the focused summary, scroll position and open branches through updates. Clear old evidence and selection on denial. Respect reduced motion and pause on hidden tabs.
+- **Feedback.** Show Sending and then Waiting for reply while a local submit is unresolved. The dots are a waiting indicator. Only the optional loopback fixture can display Queued for its own scheduled example. Assignment alone is not a running report.
+- **Selected chat views.** Table displays one row per slot. Kanban groups those same rows by their last reported state. History keeps individual recorded updates. A report can outlive the activity indicator. The mobile Inspector preserves the same scope and restores focus on Escape.

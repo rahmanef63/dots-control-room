@@ -20,14 +20,31 @@ const pins = new Map([
     sha256:'a03fabf2fef9faa5ef3d2fd93dbad9e7326fb7c019c4cd981a33139fb1084f4f'}],
   ['docs/media/public-workflow.gif', {format:'gif',size:301582,width:960,height:600,frames:78,
     sha256:'67d486464e83dee7081aa5e0f27bbecfbec2d2a0e5078718eceb0f3e4cbb9ac8'}],
+  ['docs/media/v36-agents-kanban.png', {format:'png',size:145927,width:1440,height:900,frames:1,
+    sha256:'43065733b138236d1724d4a5e473223f969d2e9e281f7da3e4e5ca7aeb349b88'}],
+  ['docs/media/v36-agents-table.png', {format:'png',size:147948,width:1440,height:900,frames:1,
+    sha256:'67321925bc20de39f35c3e8605c2c47058426cbf894f939899bcbcda5541dd15'}],
+  ['docs/media/v36-chat.png', {format:'png',size:150326,width:1440,height:900,frames:1,
+    sha256:'9fdf6e9df39ba69a640e87536312f05b95b83dc26cd2b2f35190ed392e7b8011'}],
+  ['docs/media/v36-history.png', {format:'png',size:154218,width:1440,height:900,frames:1,
+    sha256:'23cf952e889ed9c835ad3942da98c4d040705312e231eca958ab89756594c1c6'}],
+  ['docs/media/v36-mobile-chat.png', {format:'png',size:51886,width:390,height:844,frames:1,
+    sha256:'50c7be5f5d32117b20e37a10233cbbcadd41f1964d27cb51e71e2df3ca5e48cc'}],
+  ['docs/media/v36-mobile-inspector.png', {format:'png',size:60729,width:390,height:844,frames:1,
+    sha256:'1a454111d428acdf2b1114adb50089da7bcc042edfbc170b9a3f2ee590d1b014'}],
+  ['docs/media/v36-tree.png', {format:'png',size:164220,width:1440,height:900,frames:1,
+    sha256:'4a5732b77a9d26cd13dead8b510b7fa5c8eedc9fb68653f8e81e7e42783d54c4'}],
+  ['docs/media/v36-workflow.gif', {format:'gif',size:793654,width:1088,height:680,frames:144,
+    sha256:'f807c20a515991f97219697d949f6c7811d55025e5c4bbce84773eb8683a9bcc'}],
 ]);
 for (const spec of pins.values()) Object.freeze(spec);
 export const mediaPaths = Object.freeze([...pins.keys()]);
 // A current README can present one reviewed generation while older artifacts
 // remain pinned for checks against the same repository's public history.
 export const mediaGalleries = Object.freeze([
-  Object.freeze(mediaPaths.filter(path=>!path.startsWith('docs/media/public-'))),
+  Object.freeze(mediaPaths.filter(path=>!path.startsWith('docs/media/public-')&&!path.startsWith('docs/media/v36-'))),
   Object.freeze(mediaPaths.filter(path=>path.startsWith('docs/media/public-'))),
+  Object.freeze(mediaPaths.filter(path=>path.startsWith('docs/media/v36-'))),
 ].filter(group=>group.length));
 export function mediaSpec(path) { return pins.get(path); }
 

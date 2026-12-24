@@ -1,85 +1,92 @@
 # Dots Control Room
 
-See what your Dot’s team reported, what is blocked, and what needs you next. **Chat** keeps the conversation and its run together. **Agents** shows who is working, blocked or waiting. **Activity history** preserves what was last reported, without mistaking an old update for current activity.
+Open a chat, see which assignments have a report, and follow a blocker down to the next step. The Inspector keeps the selected conversation in view while you switch to Table, Kanban or Activity history.
 
-![Dark desktop Chat with a centered avatar, two synthetic exchanges in Keyboard review and the selected chat’s assignment progress.](docs/media/public-chat.png)
+![Synthetic v36 Chat showing six release checks in progress, a headset mascot with three teammates on each side and the selected conversation’s Inspector.](docs/media/v36-chat.png)
 
-*The v29 interface with invented tasks. The two checks in this chat are marked complete because both assignees reported done, not because agents are connected now.*
+**Template 0.3.0 · v36 interface · HTTP API 0.2.0.** The screenshots and walkthrough use this repository’s local simulator. All tasks, messages and reports are invented. This is an independent MIT starter.
 
-## Try it in a minute
+## Run it locally
 
-Use **Node.js 24+** with npm. Clone this repository, or select **Code → Download ZIP**. In the directory containing `package.json`, run:
+Use Node.js 24+ and npm. Clone the repository or use **Code → Download ZIP**, extract it and open a terminal in the folder containing `package.json`. No install or credentials are needed.
 
 ```sh
-npm run dev
+npm run demo:swarm
 ```
 
-Open the **127.0.0.1** address printed in the terminal. No npm install, API key or live Dot is needed. The loopback demo supplies a synthetic owner and keeps data in memory; stop it with Ctrl+C to discard changes. Do not expose its port.
+Open the printed **127.0.0.1** address. In **Release review**, send an invented message such as “Check the release and flag any blockers.” The first saved message starts a scripted six-agent review. Expand **Subagent activity**, choose an assignment, then open **Earlier reports**. Watch the count fall as reports arrive. Five checks finish and one remains blocked.
 
-1. In **Chat**, select **Keyboard review**. Expand **Subagent activity**: two assignments produced five updates. Open **Inspector → Activity** to see why the mobile drawer was first blocked and then marked done. Other chats do not inherit this run’s evidence. Start a new chat to try an explicitly simulated coordinator reply.
-2. In **Agents**, switch between **Table** and **Kanban**. Select a slot to see its last report, evidence and next step. On desktop the Inspector stays in place and keeps its selected-chat scope even when the table shows the whole workspace.
-3. In **Activity history**, compare the last recorded state with current activity. A stale checkpoint is **unknown**, not proof somebody finished or is idle.
+Use **Ctrl+C** to stop and discard the in-memory database. Restart for a fresh replay. For the smaller, untimed Keyboard review and Handoff notes examples, run `npm run dev` instead. **Keep both previews on loopback.** They supply a synthetic owner.
 
 <details>
-<summary>Watch the local walkthrough: Chat → Inspector → Agents → History (GIF)</summary>
+<summary>Play the 12-second synthetic walkthrough (GIF)</summary>
 
-![Local demo: expand chat activity, open the reports and Summary, then switch between Agents Table, Kanban and Activity history.](docs/media/public-workflow.gif)
+![Accelerated local run from Send and Waiting for reply through six, five and zero reported active, expanding an agent and prior reports, Table, Kanban and Activity history.](docs/media/v36-workflow.gif)
+
+The playback is accelerated. Its timing does not measure a live agent. The stills below show the same example without motion.
 
 </details>
 
 <details>
-<summary>See four stills instead of the animation</summary>
+<summary>Inspect the desktop tree, agent views and history</summary>
 
-**Mobile inspector.** [See the Summary drawer at full size](docs/media/public-inspector.png): four messages, no external delivery, and two assigned checks last reported done.
+**Inspector** shows the latest state per assignment. The language check has a completed step, a blocker and a queued follow-up. The other five assignments remain independently expandable.
 
-![Mobile Summary drawer for Keyboard review with both assigned checks marked done from their last direct reports.](docs/media/public-inspector.png)
+![Synthetic v36 desktop Inspector with the blocked language check expanded beside completed and in-progress checks.](docs/media/v36-tree.png)
 
-**Agents.** Table and Kanban present the same workspace checkpoint, not separate runs.
+**Agents → Selected chat** uses one run for both views. **Workspace** shows the separate coordinator checkpoint.
 
 | Table | Kanban |
 | --- | --- |
-| ![Workspace table with a coordinator and six synthetic agent slots.](docs/media/public-agents-table.png) | ![The same synthetic workspace checkpoint grouped by reported state in Kanban.](docs/media/public-agents-kanban.png) |
+| ![Synthetic v36 table of six assignments with their most recent reports and local times.](docs/media/v36-agents-table.png) | ![Synthetic v36 Kanban grouping the same assignments into Done, In progress and Blocked lanes.](docs/media/v36-agents-kanban.png) |
 
-**Activity history.** Compare a direct agent report with a coordinator checkpoint.
+**Activity history → Selected chat** lists the actual recorded updates, newest first. More than one update can belong to a single assignment.
 
-![Activity history separating the example agent’s direct reports from the coordinator’s checkpoints.](docs/media/public-history.png)
+![Synthetic v36 history with a glossary blocker, a keyboard result and earlier progress in the same run.](docs/media/v36-history.png)
 
 </details>
 
 <details>
-<summary>Looking for the older v18 reporting board?</summary>
+<summary>See the mobile conversation and Inspector drawer</summary>
 
-These are historical synthetic captures, not the current interface: [Table](docs/media/agents-table.png), [Kanban](docs/media/agents-kanban.png), [v18 walkthrough (GIF)](docs/media/agent-walkthrough.gif).
+| Chat | Inspector |
+| --- | --- |
+| ![Synthetic mobile Chat with the release review and a collapsed activity summary above the composer.](docs/media/v36-mobile-chat.png) | ![Synthetic mobile Inspector showing six agents, a glossary blocker, subtasks and an earlier report.](docs/media/v36-mobile-inspector.png) |
 
 </details>
 
-## What is actually connected?
+## What the starter includes
 
-| What you see | What it means |
-| --- | --- |
-| A checkpoint, completed step or next action | An authorized coordinator or assigned reporter supplied it. Inspect its timestamp and source; a dashboard label is not proof of a tool call. |
-| A coordinator reply in the local demo | The loopback fixture returned it. No language model, live Dot or external app was called. On a private hosted install you can create an empty chat; the send route is disabled, not a working command inbox. |
-| A peer in the mention picker | A name does not establish a connection. **@peer** is unpaired and cannot receive messages; **@coordinator** targets only the local simulation. No external peer, mailbox, scheduler or agent account comes with a clone. |
-| An assignment or manual task | A record of intended work, not an instruction that spawns a subagent or grants permissions. One coordinator can track up to six agent slots. |
+| Capability | Local demo | Owner-only hosted template |
+| --- | --- | --- |
+| Chat and history | Temporary SQLite data and fixed simulated replies | Create and list sessions in fresh D1. Sending is disabled. |
+| Assignments and reports | Examples go through the bundled reporting API | Authorized checkpoints and ticket-scoped reports for up to six slots |
+| Tree, Inspector, Table and Kanban | Select a linked example or a workspace checkpoint | Requires a stored link to show run evidence in a chat. The generic chat API does not create that link. |
+| Event start, receipts, warm follow-up | No native runtime or performance test | Optional [external MCP Events contract](docs/TRIGGERS.md#optional-v36-event-contract) only. No server, subscription or scheduler is installed. |
+| Peers and files | `@coordinator` stays local. `@peer` is disabled. | No peer pairing, OpenBot delivery or file upload |
 
-This release does not ship file attachments, a native MCP server, an external command queue or automatic wake. The [integration guide](docs/TRIGGERS.md) explains what a separate runner would have to prove before the UI could claim delivery.
+The animated dots by the composer mean **waiting for a reply**. They do not show token streaming. The headset’s companions count recent running reports for this chat only. A missing or expired report leaves activity unknown. Open the tree to read what was last recorded.
 
-**Using OpenBot?** [Copy the OpenBot setup prompt](docs/TRIGGERS.md#openbot-quickstart) to check what your own installation supports. Start read-only; a slot report is not a live chat connection.
+**Using OpenBot?** [Copy the read-only OpenBot setup prompt](docs/TRIGGERS.md#openbot-quickstart) to check your own installation. A slot report alone cannot establish a bidirectional chat connection.
 
-## Host your own private instance
+## Changes in 0.3.0
 
-The source is public; the supported dashboard is **owner-only**. Follow [Setup](docs/SETUP.md) to create your own private Site, fresh D1 database and secure owner binding. Never point the local demo at a real account, expose its synthetic identity to the network, or publish your configured checkout. The existing [reporting API](docs/API.md) can accept a checkpoint from an authorized owner or a narrowly scoped report from an authorized agent. A live chat runner, peer relay or scheduler would need a separate integration; none is silently enabled on deploy.
+- Added the opt-in six-agent replay and the v36 chat tree with subtasks, prior reports, automatic reveal and reduced motion.
+- Kept the original quickstart, Worker routes, owner gate, HTTP API version and migrations. No database upgrade is required.
+- Replaced the README gallery with synthetic captures from this release. Historical [v29 chat](docs/media/public-chat.png) and [v18 table](docs/media/agents-table.png) remain available.
+
+## Host and verify
+
+Use [Setup](docs/SETUP.md) for a **new private instance**, a fresh D1 database and a secure owner binding. Keep the configured checkout private. Publishing this starter does not deploy a dashboard.
 
 ```sh
-npm test          # local Worker, UI and contract tests
-npm run privacy   # check the source and approved media
-npm run build     # package locally; does not deploy
+npm test
+npm run privacy
+npm run build
 ```
 
-## Reference
+- [Design](docs/DESIGN.md) · [Reproduce tests and captures](docs/REPRODUCIBILITY.md) · [Public release checks](docs/PUBLIC_RELEASE.md)
+- [HTTP API](docs/API.md) · [OpenAPI](docs/openapi.yaml) · [Examples](docs/examples.md)
+- [Data and migrations](docs/DATA.md) · [Security](docs/SECURITY.md) · [Integration options](docs/TRIGGERS.md)
 
-- [Setup & troubleshooting](docs/SETUP.md) · [Workspace design](docs/DESIGN.md) · [Reproduce local checks](docs/REPRODUCIBILITY.md)
-- [HTTP API](docs/API.md) · [OpenAPI](docs/openapi.yaml) · [Synthetic curl examples](docs/examples.md)
-- [Data & migrations](docs/DATA.md) · [Security](docs/SECURITY.md) · [Public-release checklist](docs/PUBLIC_RELEASE.md)
-
-The [MIT license](LICENSE) covers the template source, not private dashboards or third-party trademarks. Dots Control Room is an independent project, not affiliated with or endorsed by OpenAI.
+The [MIT license](LICENSE) covers the template source. Private deployments and third-party trademarks are separate. Dots Control Room is independent of OpenAI and has no endorsement from OpenAI.

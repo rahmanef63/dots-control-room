@@ -14,7 +14,7 @@ Start from the new unconfigured source directory in [Setup](SETUP.md). Use a dis
 
 On loopback, `GET /api/chat` reports `mode: "demo"`. A message to the local coordinator returns an explicitly simulated reply; the peer stays unpaired. The demo does not read your real chats, start agents, upload files, call connected apps or persist records between restarts. A second copy started elsewhere has its own temporary data.
 
-### Verify the public v29 workspace
+### Verify the public workspace
 
 For the chat contract and demo data alone, run these from the repository root. They use isolated SQLite fixtures and neither call a model nor connect a peer.
 
@@ -67,3 +67,21 @@ On the v18 source baseline the clean-room check passed on **Linux, Node 24.24.0,
 - Confirm the authenticated owner can read it, a fresh `GET /api/status` returns `null`, and signed-out/unauthorized callers cannot read the timeline. A platform sign-in screen and an application 401/403 are not the same. Record which boundary actually denied access. Do not invite another user for this test.
 - In the actual owner UI, check Chat, the selected-chat inspector, the two Agents views (Table/Kanban), language, theme and History. The hosted chat state should return `mode: "unconfigured"`, `send: false` under `capabilities`, and no working peer or external attachment route. An empty session created with owner permission is not a dispatched request. A checkpoint older than 120 seconds must no longer appear current. If authorized to persist synthetic data, also test a checkpoint, stream update, work CRUD/archive/restore and history. Exercise a scoped reporter only in a separately authorized setup; leave it disabled otherwise.
 - Record environment, build/test result and the exact checks performed without IDs, tickets, raw request bodies or credentials. Mark unchecked items pending; do not use a second account, public endpoint or production data to manufacture a passing test.
+
+## Reproduce the v36 interface and media
+
+Use a clean extraction. `npm run demo:swarm` runs the public build and the same loopback preview with an extra Release review session. Open the printed URL in a fresh profile. A first saved coordinator message there schedules one synthetic sequence. A second send or replay does not start a duplicate run. No other chat starts that scenario. After a short local wait, observe six reported active, then five, four and finally zero. One of the six checks remains blocked. Reload and compare the selected chat, Inspector, Table, Kanban and History. Stop the process before restarting.
+
+The ordinary demo and hosted HTTP contracts are unchanged. Only the optional loopback scenario adds a `simulation` phase to the example run response. It uses the existing assignment and direct-report endpoints with temporary tickets. While the replay is queued or playing, the visible client checks the selected run every 500 ms. Other linked runs refresh every 15 seconds. These UI reads have no relation to an external runner’s standby window.
+
+For maintainers with Node 24+, a locally resolvable Playwright, sandbox-capable Chromium and FFmpeg with GIF palette filters, use a **new** sibling directory.
+
+```sh
+npm run build
+node scripts/check-demo-browser.mjs --deep
+node scripts/capture-v36.mjs ../dots-captures
+```
+
+Set `CHROME_PATH` to a local Chromium executable if needed. The capture script starts a fresh loopback server, blocks requests to other origins, performs the real form submission and clicks, takes seven PNGs and encodes a time-compressed 12-second GIF at 12 fps. It never installs dependencies or updates approved media automatically. Captures vary with local timestamps, fonts and animation phases. Review every image and every distinct animation frame, including any SVG references and metadata. New editions need new filenames and SHA-256 pins. Follow [the release checklist](PUBLIC_RELEASE.md).
+
+The deep browser test separately injects stale, mismatched, offline and denied cases into isolated fixtures. It checks visible SVG geometry and Inspector counts at 320, 390, 768 and 1440 CSS pixels with reduced motion, using English/dark and Indonesian/light cases. No staging account, private gateway or real phone is involved.
