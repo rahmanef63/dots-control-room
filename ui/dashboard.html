@@ -473,7 +473,7 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 @media(prefers-reduced-motion:reduce){#appShell *,#appShell *:before{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .ws-scope-bar{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;padding:0 0 12px!important}.ws-scope-switch{display:flex;align-items:center;gap:2px;padding:2px;background:var(--workspace-soft);border-radius:999px;width:fit-content}.ws-scope-switch button{border:0;background:transparent;min-height:33px;color:var(--dim);padding:4px 13px;border-radius:999px;font-size:13px}.ws-scope-switch [aria-pressed=true]{background:var(--bg);box-shadow:0 0 0 1px var(--line);color:var(--ink)}
-#appShell .screen[data-scope=chat]>:not(.ws-scope-bar):not(.ws-scope-data){display:none!important}.ws-scope-data{padding-block:4px 16px}.ws-scoped-list{list-style:none;padding:0;margin:4px 0 12px}.ws-linked-row{display:grid;gap:3px;padding:9px 3px;border-bottom:1px solid var(--line);font-size:14px}.ws-linked-row small,.ws-assignment{font-size:12px;color:var(--dim)}.ws-scoped-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:8px}.ws-scoped-cards .ws-linked-row{background:var(--workspace-soft);border:0;border-radius:12px;padding:11px}
+#appShell .screen:is([data-scope=chat],[data-scope=workspace])>:not(.ws-scope-bar):not(.ws-scope-data){display:none!important}.ws-scope-data{padding-block:4px 16px}.ws-scoped-list{list-style:none;padding:0;margin:4px 0 12px}.ws-linked-row{display:grid;gap:3px;padding:9px 3px;border-bottom:1px solid var(--line);font-size:14px}.ws-linked-row small,.ws-assignment{font-size:12px;color:var(--dim)}.ws-scoped-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:8px}.ws-scoped-cards .ws-linked-row{background:var(--workspace-soft);border:0;border-radius:12px;padding:11px}
 #linkedWork{--pad:clamp(16px,4cqw,42px);margin:0 auto 15px;width:min(calc(100% - var(--pad)*2),var(--measure));border:0;padding:0}
 #linkedWork summary{display:list-item;cursor:pointer;width:fit-content;padding:8px 12px;background:var(--workspace-soft);border-radius:15px;font-size:13px;font-weight:550}#linkedWorkRows{max-width:42rem;margin:5px 0 0;padding-left:12px;border-left:2px solid var(--line)}#linkedWorkRows .ws-inspect-sub{margin:3px 0 8px}#linkedWorkRows .ws-assignment{margin:3px 0;color:var(--ink)}
 #threadBar{display:grid;grid-template-columns:94px minmax(0,1fr) 94px;min-height:104px;padding:7px 12px 8px;row-gap:0;column-gap:4px;align-items:start;position:relative}
@@ -513,8 +513,24 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 #swarmStatus:empty{display:none}
 #workspaceAvatar[data-mood=sleep] .ws-face{transform:rotate(-12deg) translateY(4px)}
 #appShell:not([data-view=chat]) #workspaceAvatar{height:43px;width:min(100%,160px)}
-#appShell:not([data-view=chat]) #swarmStatus{display:none}
-#appShell:not([data-view=chat]) .ws-wing{display:none}
+#appShell:not([data-view=chat]) .ws-scope-bar{gap:10px 16px}
+.ws-scope-bar .ws-scope-switch{flex-wrap:wrap;max-width:100%;border-radius:23px}
+#appShell .ws-scope-bar button{min-height:44px}
+.ws-scope-data h3{margin:4px 0;font-size:18px;line-height:1.35;overflow-wrap:anywhere}
+.ws-scope-data .ws-inspect-sub{margin:5px 0 12px}
+.ws-run-lead{font-weight:570;color:var(--ink)}
+.ws-scope-data time{font-variant-numeric:tabular-nums}
+.ws-linked-row .ws-state-line{line-height:1.4}
+#appShell .ws-lane h4{display:flex;align-items:center;gap:8px;font-weight:550}
+#appShell .ws-lane h4>span+span{color:var(--dim)}
+@container (max-width:420px){
+ #appShell .ws-scope-bar .ws-scope-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;border-radius:16px}
+ #appShell .ws-scope-bar button{padding-inline:4px;border-radius:14px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:620px){
+ #appShell:not([data-view=chat]) #workspaceAvatar{max-width:100%;height:40px}
+ #appShell:not([data-view=chat]) #swarmStatus{font-size:11px}
+}
 #appShell #linkedWork{margin-inline:auto}
 #appShell #linkedWorkLabel{max-width:100%;min-height:44px;padding:12px 14px;line-height:1.45;border-radius:22px;margin:auto;color:var(--ink)}
 #linkedWorkRows{max-width:100%;padding:4px 0;border:0}
@@ -687,12 +703,12 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
  <textarea id="cmdInput" rows="1" maxlength="1600" placeholder="Message the coordinator" aria-label="Message the coordinator" aria-describedby="cmdFeedback" aria-autocomplete="list" aria-expanded="false" aria-controls="peerOptions"></textarea>
  <button id="cmdSend" type="submit" aria-label="Send" title="Send" disabled><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"></path></svg></button></form>
  <p id="cmdFeedback"></p></div>
- </section><div role="tabpanel" class="screen" id="screen-agents" aria-labelledby="tab-agents" tabindex="0" hidden><section class="ws-scope-bar" id="agentScopeBar" aria-label="Report scope"><small class="ws-caption" id="agentScopeLabel">Workspace reports</small><div class="ws-scope-switch"><button type="button" id="agentScopeWorkspace" aria-pressed="true">Workspace</button><button type="button" id="agentScopeChat" aria-pressed="false">Selected chat</button></div></section><section class="ws-scope-data" id="agentScopeData" hidden></section><section class="overview"><div class="view-head"><h2>Agent monitor</h2><div class="view-switch" role="group" aria-label="Agent views"><button type="button" id="viewTable" aria-pressed="true" aria-controls="agentTableView"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM3 9h18M3 15h18M9 9v11.5"></path></svg>Table</button><button type="button" id="viewKanban" aria-pressed="false" aria-controls="agentBoard"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM7.5 7.5V14M12 7.5v9M16.5 7.5v4"></path></svg>Kanban</button></div></div><div class="observation"><span id="agentHealth" role="status">No status yet</span><br><span id="freshness">No reports yet</span><br><button type="button" id="motionToggle" aria-pressed="false" hidden>Pause motion</button></div></section><section class="attention" id="attention" hidden aria-label="Needs attention"><p>Needs attention</p><ul id="attentionItems"></ul></section><p class="notice" id="warning" hidden role="status"></p><div class="agentbox" id="agentTableView"><table class="agenttable" role="table" aria-label="Coordinator and subagents"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Agents</th><th scope="col" role="columnheader">Task</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Updated (local)</th><th scope="col" role="columnheader">Finished (local)</th></tr></thead><tbody id="agents" role="rowgroup"></tbody></table><p class="empty" id="agentEmpty">No agent reports yet.</p></div><div id="agentBoard" class="kanban" role="region" tabindex="0" aria-label="Agent status board" hidden></div></div><div role="tabpanel" class="screen" id="screen-work" aria-labelledby="tab-work" tabindex="0" hidden><section class="pane" id="manageWork" aria-label="Work items">
+ </section><div role="tabpanel" class="screen" id="screen-agents" aria-labelledby="tab-agents" tabindex="0" hidden><section class="ws-scope-bar" id="agentScopeBar" aria-label="Report scope"><small class="ws-caption" id="agentScopeLabel">Workspace reports</small><div class="ws-scope-switch"><button type="button" id="agentScopeWorkspace" aria-pressed="true">Workspace</button><button type="button" id="agentScopeChat" aria-pressed="false">Selected chat</button><button type="button" id="agentScopeArchive" aria-pressed="false">Checkpoints</button></div></section><section class="ws-scope-data" id="agentScopeData" hidden></section><section class="overview"><div class="view-head"><h2>Agent monitor</h2><div class="view-switch" role="group" aria-label="Agent views"><button type="button" id="viewTable" aria-pressed="true" aria-controls="agentTableView"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM3 9h18M3 15h18M9 9v11.5"></path></svg>Table</button><button type="button" id="viewKanban" aria-pressed="false" aria-controls="agentBoard"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3.5h16a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-15a1 1 0 0 1 1-1ZM7.5 7.5V14M12 7.5v9M16.5 7.5v4"></path></svg>Kanban</button></div></div><div class="observation"><span id="agentHealth" role="status">No status yet</span><br><span id="freshness">No reports yet</span><br><button type="button" id="motionToggle" aria-pressed="false" hidden>Pause motion</button></div></section><section class="attention" id="attention" hidden aria-label="Needs attention"><p>Needs attention</p><ul id="attentionItems"></ul></section><p class="notice" id="warning" hidden role="status"></p><div class="agentbox" id="agentTableView"><table class="agenttable" role="table" aria-label="Coordinator and subagents"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Agents</th><th scope="col" role="columnheader">Task</th><th scope="col" role="columnheader">Status</th><th scope="col" role="columnheader">Updated (local)</th><th scope="col" role="columnheader">Finished (local)</th></tr></thead><tbody id="agents" role="rowgroup"></tbody></table><p class="empty" id="agentEmpty">No agent reports yet.</p></div><div id="agentBoard" class="kanban" role="region" tabindex="0" aria-label="Agent status board" hidden></div></div><div role="tabpanel" class="screen" id="screen-work" aria-labelledby="tab-work" tabindex="0" hidden><section class="pane" id="manageWork" aria-label="Work items">
 <button type="button" id="tab-work" aria-controls="screen-work" aria-hidden="true" hidden tabindex="-1">Work</button>
 <div class="panehead managehead"><div><h2>Work items</h2><p>Saving a work item records it here. It does not start an agent.</p></div><button id="addWork" type="button">Add item</button></div>
 <div class="managebody"><label class="archivecheck"><input id="showArchived" type="checkbox"> Show archived</label>
 <details id="workEditor"><summary id="workEditorTitle">Add item</summary><form id="workForm"><label for="workTitle">Title</label><input id="workTitle" type="text" maxlength="100" required><label for="workNote">Notes</label><textarea id="workNote" rows="3" maxlength="500"></textarea><label for="workState">Status</label><select id="workState"><option value="queued">Waiting</option><option value="running">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select><div class="managedactions"><button id="saveWork" type="submit">Save</button><button id="cancelWork" type="button">Cancel</button></div></form></details>
-<p id="workFeedback" role="status"></p><ul class="rows" id="managedWork"><li class="empty">Loading items…</li></ul></div></section><section class="pane"><div class="panehead"><h2>Work reported by agents</h2></div><ul class="rows" id="work"></ul></section></div><div role="tabpanel" class="screen" id="screen-logs" aria-labelledby="tab-logs" tabindex="0" hidden><section class="ws-scope-bar" id="historyScopeBar" aria-label="Report scope"><small class="ws-caption" id="historyScopeLabel">Workspace reports</small><div class="ws-scope-switch"><button type="button" id="historyScopeWorkspace" aria-pressed="true">Workspace</button><button type="button" id="historyScopeChat" aria-pressed="false">Selected chat</button></div></section><section class="ws-scope-data" id="historyScopeData" hidden></section><details class="pane diagnostics" id="debugPanel">
+<p id="workFeedback" role="status"></p><ul class="rows" id="managedWork"><li class="empty">Loading items…</li></ul></div></section><section class="pane"><div class="panehead"><h2>Work reported by agents</h2></div><ul class="rows" id="work"></ul></section></div><div role="tabpanel" class="screen" id="screen-logs" aria-labelledby="tab-logs" tabindex="0" hidden><section class="ws-scope-bar" id="historyScopeBar" aria-label="Report scope"><small class="ws-caption" id="historyScopeLabel">Workspace reports</small><div class="ws-scope-switch"><button type="button" id="historyScopeWorkspace" aria-pressed="true">Workspace</button><button type="button" id="historyScopeChat" aria-pressed="false">Selected chat</button><button type="button" id="historyScopeArchive" aria-pressed="false">Checkpoints</button></div></section><section class="ws-scope-data" id="historyScopeData" hidden></section><details class="pane diagnostics" id="debugPanel">
  <summary><span>Debug log</span><span class="muted" id="debugSummary">Events and issues</span></summary>
  <div class="debugBody">
   <p class="muted" id="debugHint">Status at the time of each report. Includes direct reports for the selected session and connection issues in this tab.</p>
@@ -1819,7 +1835,7 @@ async function directDisplay(changed=false){
  }finally{if(serial===directTicket)directBusy=false}
 }
 directSelect.addEventListener('change',()=>directDisplay(true));
-setInterval(directDisplay,5000);
+setInterval(()=>{if(el('screen-logs').dataset.scope==='archive')directDisplay()},5000);
 
 // Switch in place, including while editing a draft. No navigation or snapshot mutations.
 function changeLanguage(value){
@@ -1846,7 +1862,7 @@ function changeLanguage(value){
  draw();drawLogs();
  if(!denied){
   if(!el('screen-work').hidden)loadWork(true);
-  if(!el('screen-logs').hidden)directDisplay(true);
+  if(!el('screen-logs').hidden&&el('screen-logs').dataset.scope==='archive')directDisplay(true);
  }
 }
 languageControl.addEventListener('change',()=>changeLanguage(languageControl.value));
@@ -1855,7 +1871,7 @@ languageControl.addEventListener('change',()=>changeLanguage(languageControl.val
 // peer, inspector receipt or recorded report never establishes delivery.
 function installWorkspace(){
  const app=el('appShell'), t=(en,id)=>language==='id'?id:en; if(!app)return null;
- const state={mode:'loading',sessions:[],selected:null,message:null,participants:[],caps:{},tab:'chat',panel:'summary',drawer:'',left:true,right:true,busy:false,seq:0,linked:null,runSeq:0,scopes:{agents:'workspace',logs:'workspace'},board:'table',keys:new Map(),search:'',drafts:new Map(),feedback:'',focusBack:null};
+ const state={mode:'loading',sessions:[],selected:null,message:null,participants:[],caps:{},tab:'chat',panel:'summary',drawer:'',left:true,right:true,busy:false,seq:0,linked:null,runSeq:0,scope:'',workspace:null,workspacePhase:'idle',board:'table',keys:new Map(),search:'',drafts:new Map(),feedback:'',focusBack:null};
  const media=window.matchMedia('(max-width:1099px)'),compact=()=>media.matches===true;
  const val=(v,n=240)=>typeof v==='string'?v.slice(0,n):'';
  const safeId=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(x);
@@ -1955,6 +1971,18 @@ function installWorkspace(){
  function inspect(){const host=el('wsInspection');host.replaceChildren();el('wsPreferences').hidden=state.panel!=='preferences';host.hidden=state.panel==='preferences';el('inspectLabel').textContent=state.panel==='preferences'?t('Preferences','Preferensi'):state.panel==='files'?t('Files','Berkas'):state.panel==='activity'?t('Activity','Aktivitas'):t('Summary','Ringkasan');if(host.hidden)return;
   const s=session(),m=s?.messages.find(x=>x.id===state.message);
   if(denied||!['demo','unconfigured'].includes(state.mode)){host.append(create('p',notice(),'ws-inspect-sub'));return}
+  if(scopeFor()==='workspace'&&state.panel!=='files'){
+    const run=currentRun();
+    host.append(create('h3',run?.title||t('Workspace','Ruang kerja')),create('p',run?
+     t('Workspace · Direct reports','Ruang kerja · Laporan langsung')+' · '+activityLabel(run):workspaceNote(),'ws-inspect-sub'));
+    if(run)appendRecordedProgress(host,run,state.panel==='activity');
+    return;
+  }
+  if(scopeFor()==='archive'&&state.panel!=='files'){
+    host.append(create('h3',t('Checkpoints','Arsip')),create('p',t('Coordinator snapshots and past reports. Select Workspace for current assignments.','Arsip koordinator dan laporan lama. Pilih Ruang kerja untuk melihat tugas terkini.'),'ws-inspect-sub'));
+    if(last) addMeta(host,[[t('Recorded','Tercatat'),clock(last.observed_at)],[t('Source','Sumber'),t('Coordinator','Koordinator')]]);
+    return;
+  }
   host.append(create('h3',s?.title||t('No conversation selected','Belum ada percakapan terpilih')),create('p',t('Selected chat only','Hanya chat terpilih')+' · '+notice(),'ws-inspect-sub'));
   if(state.panel==='files'){host.append(create('p',t('There are no file attachments. This template does not accept uploads.','Tidak ada lampiran berkas. Templat ini tidak menerima unggahan.'),'ws-inspect-sub'));return}
   if(state.panel==='activity'){const info=state.linked;host.append(create('h3',t('Linked activity','Aktivitas tertaut')));
@@ -1967,12 +1995,20 @@ function installWorkspace(){
   if(m){host.append(create('h3',t('Selected message','Pesan terpilih')));addMeta(host,[[t('Author','Penulis'),roleText(m.role)],[t('Source','Sumber'),knownSource(m.source)],[t('Recorded','Tercatat'),clock(m.timestamp)]]);const note=create('p',m.text,'ws-inspect-sub');note.dir='auto';host.append(note)}
   else host.append(create('p',t('Select a message to inspect its recorded source and time.','Pilih pesan untuk memeriksa sumber dan waktu yang tercatat.'),'ws-inspect-sub'));
  }
- function activeView(tab){state.tab=tab==='logs'?'logs':tab==='agents'?'agents':'chat';app.dataset.view=state.tab;if(!compact())app.dataset.right=String(state.right);header();scopedViews();inspect();syncPanels();if(compact()&&state.drawer){closeDrawer(false);el('workspaceTitle').focus({preventScroll:true})}}
+ function activeView(tab){
+   state.tab=tab==='logs'?'logs':tab==='agents'?'agents':'chat';
+   app.dataset.view=state.tab;
+   // A previous chat acknowledgement must never cover the next view's scope controls.
+   if(state.tab!=='chat'&&state.feedback==='saved')feedback();
+   if(!compact())app.dataset.right=String(state.right);
+   header();scopedViews();inspect();syncPanels();refreshScope();
+   if(compact()&&state.drawer){closeDrawer(false);el('workspaceTitle').focus({preventScroll:true})}
+ }
  function home(){selectTab(el('tab-chat'))}
  function choose(id,switchTab=false,refreshLinked=false){
   if(!state.sessions.some(x=>x.id===id))return;
   if(state.selected!==id){
-    branches.clear();
+    branches.clear();state.scope='';
     if(state.selected)state.drafts.set(state.selected,val(el('cmdInput').value,2000));
     state.selected=id;state.message=null;state.linked=null;state.runSeq++;el('linkedWork').open=false;
     el('cmdInput').value=state.drafts.get(id)||'';
@@ -2004,6 +2040,22 @@ function installWorkspace(){
   if(show){const match=raw.trim().slice(1).toLowerCase();const ul=create('ul'),main=create('li'),c=create('button','@coordinator · '+t('Local demo','Demo lokal'),'ws-bare');c.type='button';c.setAttribute('role','option');c.setAttribute('aria-selected','false');c.addEventListener('click',()=>{input.value='@coordinator ';controls();input.focus()});main.append(c);if('coordinator'.startsWith(match))ul.append(main);
    const p=create('li','@peer · '+t('Unpaired · unavailable','Tidak terpasang · tidak tersedia'));p.setAttribute('role','option');p.setAttribute('aria-disabled','true');if('peer'.startsWith(match))ul.append(p);if(!ul.children.length)ul.append(create('li',t('No matching recipient','Tidak ada penerima yang cocok')));list.append(ul)}
  }
+ // A shared scope follows the user from Agents to History. Chat itself can
+ // only use its own session link. Browsing old checkpoints has no authority.
+ function scopeFor(tab=state.tab){
+   return tab==='chat'?'chat':state.scope||(session()?.run_id?'chat':'workspace');
+ }
+ function workspaceNote(){
+   if(navigator.onLine===false)return t('Offline','Luring');
+   if(state.workspacePhase==='error')return t('Reports unavailable. Retrying…','Laporan tidak tersedia. Mencoba lagi…');
+   if(state.workspacePhase==='empty')return t('No direct reports yet. Open Checkpoints for coordinator snapshots.','Belum ada laporan langsung. Buka Arsip untuk laporan koordinator.');
+   return t('Checking recent runs…','Memeriksa proses terbaru…');
+ }
+ function currentRun(){
+   if(denied||!['demo','unconfigured'].includes(state.mode))return null;
+   if(scopeFor()==='archive')return null;
+   return scopeFor()==='workspace'?state.workspace:snapshotForChat();
+ }
  function snapshotForChat(){const s=session();return !denied&&s&&s.run_id&&state.linked?.id===s.run_id&&state.linked.session===s.id?state.linked:null}
  function displayedState(v){return ({done:t('Done','Selesai'),running:t('In progress','Sedang berjalan'),queued:t('Queued','Antre'),blocked:t('Blocked','Terhambat'),idle:t('Idle','Siaga'),error:t('Error','Gagal')})[v]||t('Unknown','Tidak diketahui')}
  function stateMark(value){const symbols={done:'✓',running:'◐',queued:'◷',blocked:'!',error:'!',idle:'○',unknown:'–'};const k=Object.hasOwn(symbols,value)?value:'unknown';const mark=create('span',symbols[k],'ws-state-mark');mark.dataset.state=k;mark.setAttribute('aria-hidden','true');return mark}
@@ -2014,7 +2066,32 @@ function installWorkspace(){
    const age=now-Date.parse(e?.stamp);
    return age>=0&&age<=120000&&Date.parse(r.expires)>now;
  };
- const freshKeys=r=>[...latestBySlot(r).values()].filter(e=>fresh(r,e)).map(e=>e.slot).join(',');
+ // Current state is a function of one run and the highest sequence per
+ // assignment. A reported result remains readable even after the reporting window ends.
+ function project(r,now=Date.now()){
+   const seen=latestBySlot(r),active=[],slots=new Map();
+   let unknown=0,latest=0;
+   for(const {slot} of r.assignments){
+     const event=seen.get(slot);
+     const recent=navigator.onLine!==false&&event&&fresh(r,event,now);
+     const current=recent&&event.state!=='unknown';
+     if(!current)unknown++;
+     if(current&&event.state==='running')active.push(slot);
+     if(event)latest=Math.max(latest,Date.parse(event.stamp));
+     const status=current?event.state:'unknown';
+     slots.set(slot,{event,status,fresh:current,label:!event?t('No report','Belum ada laporan'):
+       current?displayedState(status):t('Last: ','Terakhir: ')+displayedState(event.state)});
+   }
+   return {active,slots,latest,unknown,settled:unknown===0&&!active.length};
+ }
+ const freshKeys=r=>[...project(r).slots].map(([slot,v])=>slot+'-'+v.status).join(',');
+ function activityLabel(r,p=project(r)){
+   if(navigator.onLine===false)return t('Offline','Luring');
+   const n=p.active.length;
+   if(n||p.settled)return t(n+' reported active',n+' dilaporkan aktif')+
+     (p.unknown?t(' · '+p.unknown+' unknown',' · '+p.unknown+' belum pasti'):'');
+   return r.events.length?t('Activity unknown','Aktivitas tidak diketahui'):t('No reports yet','Belum ada laporan');
+ }
  // A local acknowledgement of focus or a tap. It does not change the reported mood or count.
  let nod;
  function acknowledgeFocus(){
@@ -2034,28 +2111,23 @@ function installWorkspace(){
  on('cmdThread','click',acknowledgeFocus);
  on('sessionList','click',acknowledgeFocus);
  function portrait(){
-   const face=el('workspaceAvatar'),caption=el('swarmStatus'),r=snapshotForChat();
+   const face=el('workspaceAvatar'),caption=el('swarmStatus'),r=currentRun();
    const offline=navigator.onLine===false;
    if(denied||offline)nod?.cancel();
-   const seen=r?latestBySlot(r):new Map(),now=Date.now();
-   const active=[...seen.values()].filter(e=>e.state==='running'&&fresh(r,e,now));
-   const n=offline?0:active.length;
-   const settled=r&&seen.size===r.assignments.length&&[...seen.values()].every(e=>['done','blocked'].includes(e.state)&&fresh(r,e,now));
-   const mood=denied?'unknown':offline?'sleep':n?'active':settled?'awake':'unknown';
+   const p=r&&project(r),ids=p?.active||[],n=ids.length;
+   const mood=denied?'unknown':offline?'sleep':n?'active':p?.settled?'awake':'unknown';
    if(face.dataset.mood!==mood)face.dataset.mood=mood;
    if(face.dataset.count!==String(n))face.dataset.count=String(n);
-   // Fill from the center outward. Each visible mark represents one distinct reported slot.
    const places=[2,3,1,4,0,5],members=face.querySelectorAll('.ws-member');
    members.forEach((node,i)=>{
-     const show=places.indexOf(i)<n,visible=show?'visible':'hidden';
-     if(node.getAttribute('visibility')===visible)return;
-     node.setAttribute('visibility',visible);
+     const id=ids[places.indexOf(i)],visible=id?'visible':'hidden';
+     if(id)node.dataset.slot=String(id);else delete node.dataset.slot;
+     if(node.getAttribute('visibility')!==visible)node.setAttribute('visibility',visible);
    });
-   const message=denied?'':offline?t('Offline','Luring'):!r?''
+   const message=denied?'':offline?t('Offline','Luring'):!r?(scopeFor()==='chat'&&session()?.run_id?t('Activity unknown','Aktivitas tidak diketahui'):'')
      :r.simulation==='queued'?t('Queued · local example','Antre · contoh lokal')
      :r.simulation==='failed'?t('Example interrupted','Contoh terhenti')
-     :n||mood==='awake'?t(n+' reported active',n+' dilaporkan aktif')
-     :seen.size?t('Activity unknown','Aktivitas tidak diketahui'):t('No reports yet','Belum ada laporan');
+     :activityLabel(r,p);
    if(caption.textContent!==message)caption.textContent=message;
  }
  function waiting(){
@@ -2072,9 +2144,9 @@ function installWorkspace(){
    setTimeout(()=>{if(state.pending===pending){pending.waiting=true;waiting()}},240);
  }
  const nameOf=slot=>t('Subagent ','Subagen ')+slot;
- function line(status,label=displayedState(status)){
+ function line(status,label=displayedState(status),symbol=status){
    const row=create('span',undefined,'ws-state-line');row.dataset.state=status;
-   row.append(stateMark(status),create('span',label));return row;
+   row.append(stateMark(symbol),create('span',label));return row;
  }
  function observeDisclosure(summary,details,key){
    if(key){details.open=branches.has(key);summary.dataset.key=key}
@@ -2097,16 +2169,17 @@ function installWorkspace(){
  function buildTree(r,prefix,activity=false){
    const tree=create('ul',undefined,activity?'ws-tree ws-scoped-list':'ws-tree');
    tree.setAttribute('aria-label',t('Assigned subagents','Subagen yang ditugaskan'));
+   const {slots}=project(r);
    for(const a of r.assignments){
      const history=r.events.filter(e=>e.slot===a.slot).sort((x,y)=>y.seq-x.seq);
-     const [latest,...previous]=history,key=prefix+'-'+a.slot;
+     const [latest,...previous]=history,key=prefix+'-'+r.id+'-'+a.slot;
      const li=create('li'),branch=create('details',undefined,'ws-branch'),head=create('summary'),identity=create('span');
      li.dataset.slot=String(a.slot);
      const name=create('small',nameOf(a.slot)),task=create('strong',a.task||t('Assignment','Tugas'));
      if(prefix==='inspector')head.append(name,task);
      else{identity.append(name,task);head.append(identity)}
-     const stale=latest?.state==='running'&&!fresh(r,latest);
-     head.append(!latest?line('unknown',t('No report','Belum ada laporan')):stale?line('unknown',t('Last: In progress','Terakhir: Berjalan')):line(latest.state));
+     const view=slots.get(a.slot);
+     head.append(line(view.status,view.label));
      if(activity&&latest?.summary)head.append(create('span',latest.summary,'ws-preview'));
      observeDisclosure(head,branch,key);
      const body=create('div',undefined,'ws-report');
@@ -2118,7 +2191,8 @@ function installWorkspace(){
          steps.setAttribute('aria-label',t('Subtasks','Subtugas'));
          for(const step of latest.steps){
            const node=create('li'),row=create('div',undefined,'ws-step-row');
-           row.append(create('span',step.label),line(step.state));node.append(row);
+           const past=!view.fresh||step.state==='running'&&view.status!=='running';
+           row.append(create('span',step.label),past?line('unknown',t('Last: ','Terakhir: ')+displayedState(step.state)):line(step.state));node.append(row);
            if(step.result&&step.result!==latest.summary&&!latest.summary.endsWith(': '+step.result))node.append(create('small',step.result));
            if(step.at)node.append(create('small',clock(step.at)));
            steps.append(node);
@@ -2130,7 +2204,7 @@ function installWorkspace(){
      if(previous.length){
        const archive=create('details',undefined,'ws-archive'),title=create('summary',t('Earlier reports','Laporan sebelumnya')+' · '+previous.length);
        observeDisclosure(title,archive,key+'-earlier');
-       const list=create('ul');for(const e of previous)list.append(eventRow(e));
+       const list=create('ul');for(const e of previous)list.append(eventRow(e,view,true));
        archive.append(title,list);body.append(archive);
      }
      branch.append(head,body);li.append(branch);tree.append(li);
@@ -2153,9 +2227,11 @@ function installWorkspace(){
    const roster=buildTree(r,'inspector',activity);roster.id='linkedRoster';host.append(box);
    (activity?host:box).append(roster);
  }
- function eventRow(e){
+ function eventRow(e,view,archived=false){
    const li=create('li',undefined,'ws-linked-row'),row=create('div',undefined,'ws-row');
-   row.append(create('strong',nameOf(e.slot)),line(e.state),create('time',clock(e.stamp)));
+   const current=view.event===e&&view.fresh;
+   if(!archived)li.dataset.slot=String(e.slot);
+   row.append(create('strong',nameOf(e.slot)),current?line(e.state):line('unknown',t('Reported: ','Tercatat: ')+displayedState(e.state),e.state),create('time',clock(e.stamp)));
    li.append(row,create('span',e.summary||displayedState(e.state)));
    if(e.next)li.append(create('small',t('Next: ','Berikutnya: ')+e.next));return li;
  }
@@ -2166,37 +2242,57 @@ function installWorkspace(){
      b.addEventListener('click',()=>{state.board=key;scopedViews();host.querySelector('[aria-pressed="true"]')?.focus()});
      toolbar.append(b);
    }
-   const seen=latestBySlot(r),board=state.board==='kanban',lanes=new Map();
+   const {slots}=project(r),board=state.board==='kanban',lanes=new Map();
    const list=create(board?'div':'ul',undefined,board?'ws-scoped-list ws-scoped-cards':'ws-scoped-list');
    for(const task of r.assignments){
-     const item=seen.get(task.slot),status=item?.state||'unknown';
+     const {event:item,status,label}=slots.get(task.slot);
      const row=create('li',undefined,'ws-linked-row'),wrap=create('div',undefined,board?'':'ws-table-row'),name=create('div');
+     row.dataset.slot=String(task.slot);row.dataset.state=status;
      name.append(create('small',nameOf(task.slot)),create('strong',task.task));
      const body=create('div',undefined,'ws-note');
      body.append(create('span',item?.summary||t('No report','Belum ada laporan')));
      if(item?.next)body.append(create('small',t('Next: ','Berikutnya: ')+item.next));
      if(item)body.append(create('time',clock(item.stamp)));
      wrap.append(name,body);row.append(wrap);
-     if(!board){wrap.append(line(status));list.append(row);continue}
+     if(!board){wrap.append(line(status,label));list.append(row);continue}
+     if(status==='unknown')wrap.append(line(status,label));
      if(!lanes.has(status))lanes.set(status,[]);
      lanes.get(status).push(row);
    }
    for(const [status,items] of lanes){
      const lane=create('section',undefined,'ws-lane'),title=create('h4'),cards=create('ul');
-     title.append(line(status),create('span',String(items.length)));cards.append(...items);lane.append(title,cards);list.append(lane);
+     lane.dataset.state=status;title.append(line(status),create('span',String(items.length)));cards.append(...items);lane.append(title,cards);list.append(lane);
    }
    host.append(toolbar,list);
  }
- function scopedViews(){const r=snapshotForChat(),s=session(),ok=!denied&&['demo','unconfigured'].includes(state.mode);
-  for(const [kind,prefix] of [['agents','agentScope'],['logs','historyScope']]){const bar=el(prefix+'Bar'),host=el(prefix+'Data');if(!bar||!host)continue;
-   const root=el('screen-'+kind),workspaceB=el(prefix+'Workspace'),chatB=el(prefix+'Chat'),chatScope=state.scopes[kind]==='chat';
-   root.dataset.scope=chatScope?'chat':'workspace';workspaceB.textContent=t('Workspace','Ruang kerja');chatB.textContent=t('Selected chat','Chat terpilih');workspaceB.setAttribute('aria-pressed',String(!chatScope));chatB.setAttribute('aria-pressed',String(chatScope));chatB.disabled=!ok||!s;
-   el(prefix+'Label').textContent=chatScope?s?.title||t('No chat selected','Belum ada chat'):t('Workspace reports','Laporan ruang kerja');host.replaceChildren();host.hidden=!chatScope;if(!chatScope)continue;
-   if(!r){host.append(create('p',!s?.run_id?t('No run is linked to this chat.','Tidak ada proses tertaut ke chat ini.'):t('The linked report is unavailable. No current state is inferred.','Laporan tertaut tidak tersedia. Kondisi sekarang tidak diasumsikan.'),'ws-inspect-sub'));continue}
-   host.append(create('h3',r.title||t('Linked activity','Aktivitas tertaut')),create('p',t('Recorded reports, not live execution.','Laporan tercatat, bukan bukti eksekusi live.'),'ws-inspect-sub'));
+ function scopedViews(){
+  const s=session(),ok=!denied&&['demo','unconfigured'].includes(state.mode);
+  for(const [kind,prefix] of [['agents','agentScope'],['logs','historyScope']]){
+   const host=el(prefix+'Data');if(!host)continue;
+   const scope=scopeFor(kind),chat=scope==='chat',snap=scope==='archive';
+   const root=el('screen-'+kind);
+   root.dataset.scope=scope;
+   for(const [id,value,title] of [['Workspace','workspace',t('Workspace','Ruang kerja')],['Chat','chat',t('Selected chat','Chat terpilih')],['Archive','archive',t('Checkpoints','Arsip')]]){
+     const b=el(prefix+id);
+     b.textContent=title;b.setAttribute('aria-pressed',String(scope===value));
+   }
+   el(prefix+'Label').textContent=chat?s?.title||t('No chat selected','Belum ada chat'):snap?
+     t('Coordinator snapshots','Arsip koordinator'):t('Direct reports','Laporan langsung');
+   host.replaceChildren();host.hidden=snap;
+   if(snap||!ok)continue;
+   const r=chat?snapshotForChat():state.workspace;
+   if(!r){
+     host.append(create('p',!chat?workspaceNote():!s?.run_id?t('No run is linked to this chat.','Tidak ada proses tertaut ke chat ini.'):
+      t('The linked report is unavailable. No current state is inferred.','Laporan tertaut tidak tersedia. Kondisi sekarang tidak diasumsikan.'),'ws-inspect-sub'));
+     continue;
+   }
+   const p=project(r),note=create('p',undefined,'ws-inspect-sub');
+   note.append(create('strong',activityLabel(r,p),'ws-run-lead'));
+   if(p.latest)note.append(document.createTextNode(t(' · Last report ',' · Laporan terakhir ')+clock(new Date(p.latest).toISOString())));
+   host.append(create('h3',r.title||t('Linked activity','Aktivitas tertaut')),note);
    if(kind==='logs'){
      const list=create('ul',undefined,'ws-scoped-list');
-     for(const e of r.events)list.append(eventRow(e));
+     for(const e of r.events)list.append(eventRow(e,p.slots.get(e.slot)));
      if(!r.events.length)list.append(create('li',t('No reports yet','Belum ada laporan'),'ws-inspect-sub'));
      host.append(list);
    }else scopedAssignments(r,host);
@@ -2218,30 +2314,46 @@ function installWorkspace(){
    if(view)el('agentScopeData').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
    panes.forEach((pane,i)=>{pane.scrollTop=scroll[i]});
  }
- let pendingRead=false;
- async function getRun(force=false){
-   const s=session();
-   if(!s?.run_id||denied){state.linked=null;state.runSeq++;pendingRead=false;linkedFeed();scopedViews();return}
-   if(!force&&snapshotForChat()){presentRun();return}
-   const slot=++state.runSeq;
-   if(!snapshotForChat()){state.linked=null;presentRun()}
-   pendingRead=true;nextRead=Date.now()+15000;
-   try{
-     const r=await api('/api/agent-runs/'+encodeURIComponent(s.run_id));
-     if(slot!==state.runSeq||session()?.id!==s.id||denied)return;
-     if(r?.run?.id!==s.run_id||(r.run.session_id!==undefined&&r.run.session_id!==s.id)||
-        !Array.isArray(r.run.slots)||!Array.isArray(r.events))throw Error('invalid');
+ // The public API has a 30-minute report window and no run-close flag.
+ // Record the high-water sequence, including across temporary read failures.
+ // A higher sequence is a legitimate revision, even after an earlier result.
+ const iso=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString()===x;
+ const versions=new Map();
+ function remember(r){
+   const prior=versions.get(r.id),latest=latestBySlot(r);
+   const key=JSON.stringify([r.created,r.expires,r.assignments]);
+   if(prior){
+     if(prior.key!==key)throw Error('assignment changed');
+     for(const [slot,old] of prior.latest){
+       const next=latest.get(slot);
+       if(!next||next.seq<old.seq||next.seq===old.seq&&JSON.stringify(next)!==JSON.stringify(old))
+         throw Error('older or conflicting report');
+     }
+   }
+   // If Workspace has passed the chat cache, discard the old copy. The
+   // chat must read through its own session link when the user returns.
+   if(r.session===undefined&&state.linked?.id===r.id&&
+      JSON.stringify(state.linked.events)!==JSON.stringify(r.events))state.linked=null;
+   versions.delete(r.id);
+   versions.set(r.id,{key,latest});
+   if(versions.size>40)versions.delete(versions.keys().next().value);
+ }
+ function normalizeRun(r,id,sessionId){
+     if(!regularObj(r?.run)||!validSelection(id)||r.run.id!==id||(r.run.session_id!==undefined&&r.run.session_id!==sessionId)||
+        !Array.isArray(r.run.slots)||!Array.isArray(r.events)||r.events.length>72||
+        !iso(r.run.created_at)||!iso(r.run.expires_at)||r.run.created_at>=r.run.expires_at)throw Error('invalid');
      const assignments=r.run.slots.filter(x=>regularObj(x)&&Number.isInteger(x.slot)&&x.slot>=1&&x.slot<=6).map(x=>({slot:x.slot,task:val(x.task,100)}));
      const ids=new Set(assignments.map(x=>x.slot));
      if(!ids.size||ids.size!==r.run.slots.length)throw Error('invalid slots');
-     // This endpoint is scoped to the selected run. Never merge reports from a
-     // different session, a generic checkpoint, or a second reporter origin.
+     // Event IDs are scoped by this endpoint. Explicit conflicting scope
+     // fields cannot move a report from another session or run.
      const received=new Map();
      for(const entry of r.events){
        if(!regularObj(entry)||entry.source!=='agent_direct'||!ids.has(entry.slot)||
           !Number.isInteger(entry.seq)||entry.seq<1||entry.seq>12||
-          (entry.run_id!==undefined&&entry.run_id!==s.run_id)||
-          (entry.session_id!==undefined&&entry.session_id!==s.id))continue;
+          (entry.run_id!==undefined&&entry.run_id!==id)||
+          (entry.session_id!==undefined&&entry.session_id!==sessionId))continue;
+       if(!iso(entry.received_at)||entry.received_at>=r.run.expires_at||entry.received_at<r.run.created_at)continue;
        const key=entry.slot+'-'+entry.seq;
        if(received.has(key)&&JSON.stringify(received.get(key))!==JSON.stringify(entry))throw Error('conflicting report');
        received.set(key,entry);
@@ -2254,8 +2366,99 @@ function installWorkspace(){
          }))
        })).sort((a,b)=>(Date.parse(b.stamp)||0)-(Date.parse(a.stamp)||0)||b.seq-a.seq||a.slot-b.slot);
      const simulation=canSend()&&window.location?.hostname==='127.0.0.1'?val(r.simulation,12):'';
-     const next={id:s.run_id,session:s.id,title:val(r.run.title,100),expires:val(r.run.expires_at,40),assignments,events,simulation};
+     const next={id,session:sessionId,created:r.run.created_at,title:val(r.run.title,100),expires:val(r.run.expires_at,40),assignments,events,simulation};
      next.freshKeys=freshKeys(next);
+     return next;
+ }
+ // The listing is bounded to 20 assignment headers. Read at most three
+ // details per poll, keeping the current run in the refresh set. No read
+ // or selection in the separate checkpoint browser can write this cache.
+ const known=new Map();
+ let scan=0,generation=0,inFlight=false,nextWorkspace=0;
+ function clearWorkspace(){
+   generation++;scan=0;inFlight=false;nextWorkspace=0;known.clear();
+   state.workspace=null;state.workspacePhase='idle';
+ }
+ function refreshScope(){
+   suspendReads();
+   if(scopeFor()==='workspace')readWorkspace(true);
+   else{
+     clearWorkspace();
+     if(scopeFor()==='chat'&&session()?.run_id)getRun(true);
+   }
+ }
+ function rank(run,now){
+   const view=project(run,now);
+   const quality=view.active.length?2:view.unknown<run.assignments.length?1:0;
+   return {run,quality,when:view.latest||Date.parse(run.created)};
+ }
+ function publishWorkspace(run,phase){
+   if(state.workspacePhase===phase&&JSON.stringify(state.workspace)===JSON.stringify(run))return;
+   state.workspace=run;state.workspacePhase=phase;
+   presentRun();
+ }
+ async function readWorkspace(force=false){
+   if(scopeFor()!=='workspace'||denied||document.hidden||navigator.onLine===false||
+      !['demo','unconfigured'].includes(state.mode)||(!force&&inFlight))return;
+   const ticket=++generation;
+   const valid=()=>ticket===generation&&!denied&&!document.hidden&&navigator.onLine!==false&&scopeFor()==='workspace';
+   inFlight=true;
+   try{
+     const {runs}=await api('/api/agent-runs');
+     if(!valid())return;
+     if(!Array.isArray(runs)||runs.length>20||runs.some(x=>!validSelection(x?.id))||
+        new Set(runs.map(x=>x.id)).size!==runs.length)throw Error('invalid index');
+     const ids=runs.map(x=>x.id);
+     for(const k of known.keys())if(!ids.includes(k))known.delete(k);
+     if(!ids.length){publishWorkspace(null,'empty');return}
+     const previous=state.workspace?.id;
+     const batch=new Set();
+     if(ids.includes(previous))batch.add(previous);
+     for(let i=0;i<ids.length&&batch.size<3;i++)batch.add(ids[scan++%ids.length]);
+     const next=await Promise.all([...batch].map(async id=>{
+       const result=await api('/api/agent-runs/'+encodeURIComponent(id));
+       const r=normalizeRun(result,id);
+       const meta=runs.find(x=>x.id===id);
+       if(r.created!==meta.created_at||r.expires!==meta.expires_at||
+          !Array.isArray(meta.slots)||meta.slots.length!==r.assignments.length||
+          meta.slots.some((a,i)=>a.slot!==r.assignments[i].slot||a.task!==r.assignments[i].task))throw Error('unrelated detail');
+       return r;
+     }));
+     if(!valid())return;
+     for(const r of next){remember(r);known.set(r.id,r)}
+     const now=Date.now();
+     const best=[...known.values()].map(r=>rank(r,now)).sort((a,b)=>
+       b.quality-a.quality||b.when-a.when||b.run.created.localeCompare(a.run.created)||a.run.id.localeCompare(b.run.id))[0];
+     // A cached winner must be revalidated before being promoted. An
+     // incomplete scan is not evidence that nobody is working.
+     if(!batch.has(best.run.id)){
+       scan=ids.indexOf(best.run.id);
+       publishWorkspace(null,'checking');
+     }else if(known.size<ids.length&&best.quality<2)publishWorkspace(null,'checking');
+     else publishWorkspace(best.run,'ready');
+   }catch{
+     if(valid()){known.clear();scan=0;publishWorkspace(null,'error')}
+   }finally{
+     if(ticket===generation){
+       inFlight=false;
+       nextWorkspace=Date.now()+(state.workspacePhase==='checking'||replaying(state.workspace)?500:5000);
+     }
+   }
+ }
+ let pendingRead=false;
+ async function getRun(force=false){
+   const s=session();
+   if(!s?.run_id||denied){state.linked=null;state.runSeq++;pendingRead=false;linkedFeed();scopedViews();return}
+   if(scopeFor()!=='chat'){presentRun();return}
+   if(!force&&snapshotForChat()){presentRun();return}
+   const slot=++state.runSeq;
+   if(!snapshotForChat()){state.linked=null;presentRun()}
+   pendingRead=true;nextRead=Date.now()+5000;
+   try{
+     const r=await api('/api/agent-runs/'+encodeURIComponent(s.run_id));
+     if(slot!==state.runSeq||session()?.id!==s.id||denied||scopeFor()!=='chat')return;
+     const next=normalizeRun(r,s.run_id,s.id);
+     remember(next);
      if(JSON.stringify(next)===JSON.stringify(state.linked)){portrait();return}
      state.linked=next;presentRun();
    }catch{
@@ -2266,22 +2469,35 @@ function installWorkspace(){
  let nextRead=0;
  function updateReports(now=Date.now()){
    if(document.hidden||denied)return;
-   const r=snapshotForChat();
+   const r=currentRun();
    portrait();
    if(r){
      const current=freshKeys(r);
      if(r.freshKeys!==current){r.freshKeys=current;presentRun()}
    }
-   if(!session()?.run_id||pendingRead||navigator.onLine===false)return;
+   if(scopeFor()==='workspace'){
+     if(now>=nextWorkspace)readWorkspace();
+     return;
+   }
+   if(scopeFor()==='archive'||!session()?.run_id||pendingRead||navigator.onLine===false)return;
    if(!replaying(r)&&now<nextRead)return;
    getRun(true);
  }
  setInterval(()=>updateReports(),500);
- document.addEventListener('visibilitychange',()=>{app.dataset.asleep=String(document.hidden);if(document.hidden)nod?.cancel();else{nextRead=0;updateReports()}});
- window.addEventListener('offline',portrait);
- window.addEventListener('online',()=>{nextRead=0;updateReports()});
+ function suspendReads(){
+   generation++;inFlight=false;state.runSeq++;pendingRead=false;
+ }
+ document.addEventListener('visibilitychange',()=>{
+   app.dataset.asleep=String(document.hidden);
+   if(document.hidden){nod?.cancel();suspendReads()}
+   else{nextRead=0;nextWorkspace=0;updateReports()}
+ });
+ window.addEventListener('offline',()=>{suspendReads();presentRun()});
+ window.addEventListener('online',()=>{
+   suspendReads();clearWorkspace();state.linked=null;nextRead=0;presentRun();updateReports();
+ });
  observeDisclosure(el('linkedWorkLabel'),el('linkedWork'));
- function wipe(){branches.clear();state.pending=null;state.refreshRequested=false;saveSelection(null);el('linkedWork').open=false;state.seq++;state.runSeq++;state.mode='denied';state.sessions=[];state.selected=null;state.message=null;state.linked=null;state.keys.clear();state.drafts.clear();state.caps={};state.participants=[];state.busy=false;state.search='';el('sessionSearch').value='';el('cmdInput').value='';state.panel='summary';closeDrawer(false);linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback('denied')}
+ function wipe(){clearWorkspace();versions.clear();state.scope='';branches.clear();state.pending=null;state.refreshRequested=false;saveSelection(null);el('linkedWork').open=false;state.seq++;state.runSeq++;state.mode='denied';state.sessions=[];state.selected=null;state.message=null;state.linked=null;state.keys.clear();state.drafts.clear();state.caps={};state.participants=[];state.busy=false;state.search='';el('sessionSearch').value='';el('cmdInput').value='';state.panel='summary';closeDrawer(false);linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback('denied')}
  // An uncertain POST keeps its idempotency key in memory, scoped to this chat and
  // exact normalized text. Never key a retry by the current (possibly edited) input.
  function confirmedPair(owner,reply,key,text){
@@ -2318,13 +2534,14 @@ function installWorkspace(){
     if(canSend())state.sessions.forEach(reconcile);
     const desired=state.selected||priorSelection();const next=state.sessions.find(s=>s.id===desired)||state.sessions[0];
     if(state.linked&&(!next||state.linked.session!==next.id||state.linked.id!==next.run_id)){branches.clear();state.linked=null;state.runSeq++;linkedFeed();scopedViews()}
-    if(!next){state.selected=null;state.message=null;state.linked=null;recent();feed();header();inspect();controls();feedback()}else choose(next.id,false,true);
+    if(!next){state.selected=null;state.message=null;state.linked=null;recent();feed();header();presentRun();controls();feedback()}else choose(next.id,false,true);
+    if(scopeFor()==='workspace')readWorkspace(true);
   }catch{
     if(seq!==state.seq||denied)return;
     // Hide unreadable sessions. An interruption is recoverable within this tab.
     // A denied request takes the separate wipe() path and forgets drafts and keys.
     if(state.selected)state.drafts.set(state.selected,val(el('cmdInput').value,2000));
-    state.mode='offline';branches.clear();state.pending=null;state.caps={};state.participants=[];state.sessions=[];
+    clearWorkspace();state.mode='offline';branches.clear();state.pending=null;state.caps={};state.participants=[];state.sessions=[];
     state.selected=null;state.message=null;state.linked=null;state.runSeq++;el('cmdInput').value='';
     linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback('load');
   }
@@ -2419,7 +2636,14 @@ function installWorkspace(){
  on('inspectGrip','pointerdown',e=>{if(compact())return;oldGrip={x:e.clientX,w:Number(grip.getAttribute('aria-valuenow'))||338};grip.setPointerCapture?.(e.pointerId)});on('inspectGrip','pointermove',e=>{if(oldGrip)width(oldGrip.w+oldGrip.x-e.clientX)});for(const event of ['pointerup','pointercancel'])on('inspectGrip',event,()=>{oldGrip=null});
  media.addEventListener?.('change',()=>closeDrawer(false));
  document.addEventListener('keydown',e=>{if(!state.drawer)return;if(e.key==='Escape'){e.preventDefault();closeDrawer();return}if(e.key!=='Tab')return;const pane=el(state.drawer==='left'?'chatSessions':'chatInspector');const list=[...pane.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary,[tabindex="0"]')].filter(x=>x.getClientRects?.().length);if(!list.length)return;const first=list[0],last=list.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
- for(const [kind,prefix] of [['agents','agentScope'],['logs','historyScope']])for(const [size,scope] of [['Workspace','workspace'],['Chat','chat']])on(prefix+size,'click',()=>{state.scopes[kind]=scope;scopedViews()});
+ for(const prefix of ['agentScope','historyScope']){
+   for(const [suffix,scope] of [['Workspace','workspace'],['Chat','chat'],['Archive','archive']]){
+     on(prefix+suffix,'click',()=>{
+       state.scope=scope;refreshScope();presentRun();
+       if(scope==='archive'&&state.tab==='logs')directDisplay();
+     });
+   }
+ }
  function languageChanged(){applyCopy();header();recent();feed();linkedFeed();scopedViews();inspect();controls();feedback(state.feedback)}
  applyCopy();syncPanels();recent();feed();header();inspect();controls();feedback();return {activeView,languageChanged,wipe,load};
 }

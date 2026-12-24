@@ -139,18 +139,20 @@ test('a modified image staged in Git fails even when the working-tree copy is cl
 }));
 
 const v29Gallery = ['public-chat.png','public-inspector.png','public-agents-table.png','public-agents-kanban.png','public-history.png','public-workflow.gif'].map(f=>'docs/media/'+f);
-const currentGallery=['chat','tree','agents-table','agents-kanban','history','mobile-chat','mobile-inspector','workflow']
+const v36Gallery=['chat','tree','agents-table','agents-kanban','history','mobile-chat','mobile-inspector','workflow']
  .map(f=>'docs/media/v36-'+f+(f==='workflow'?'.gif':'.png'));
+const currentGallery=v36Gallery.map(p=>p.replace('/v36-','/v44-'));
 test('current and historical media remain pinned separately; files match approved hashes, dimensions and frame counts',async()=>{
  const {mediaGalleries,mediaSpec,verifyDemoMedia}=await import('../scripts/share-media.mjs');
- assert.equal(mediaGalleries.length,3);
+ assert.equal(mediaGalleries.length,4);
  assert.deepEqual([...mediaGalleries[0]].sort(),[...reviewedGallery].sort());
  assert.deepEqual([...mediaGalleries[1]].sort(),[...v29Gallery].sort());
- assert.deepEqual([...mediaGalleries[2]].sort(),[...currentGallery].sort());
- for(const path of [...reviewedGallery,...v29Gallery,...currentGallery]){
+ assert.deepEqual([...mediaGalleries[2]].sort(),[...v36Gallery].sort());
+ assert.deepEqual([...mediaGalleries[3]].sort(),[...currentGallery].sort());
+ for(const path of [...reviewedGallery,...v29Gallery,...v36Gallery,...currentGallery]){
   const content=await readFile(galleryUrl(path));const spec=mediaSpec(path);
   assert.equal(content.length,spec.size,path);verifyDemoMedia(content,path);
-  if(path.endsWith('v36-workflow.gif')){assert.ok(spec.size<4_000_000);assert.equal(spec.frames,144);}
+  if(path.endsWith('v36-workflow.gif')||path.endsWith('v44-workflow.gif')){assert.ok(spec.size<4_000_000);assert.equal(spec.frames,144);}
   if(path.endsWith('public-workflow.gif')){assert.ok(spec.size<4_000_000);assert.ok(spec.frames>1);}
  }
 });
@@ -160,8 +162,8 @@ test('the README displays the current synthetic chat, inspector, agent views and
  for(const path of currentGallery)assert.ok(embeds.has(path),path);
  for(const [,alt,path] of readme.matchAll(/!\[([^\]\n]*)\]\(([^)]+)\)/g))assert.ok(alt.length>30,path);
  assert.ok(readme.includes('docs/TRIGGERS.md#openbot-quickstart'));
- for(const path of [...reviewedGallery,...v29Gallery])assert.ok(!embeds.has(path),path); // Historical download links are fine.
- assert.ok(/<details>[\s\S]*v36-workflow\.gif[\s\S]*<\/details>/u.test(readme));
+ for(const path of [...reviewedGallery,...v29Gallery,...v36Gallery])assert.ok(!embeds.has(path),path); // Historical download links are fine.
+ assert.ok(/<details>[\s\S]*v44-workflow\.gif[\s\S]*<\/details>/u.test(readme));
 });
 test('the source only permits the two placeholder bindings and no instance hosting registration',async()=>fixture(async(root,run)=>{
  const manifest=join(root,'.openai','hosting.example.json'), base={project_id:'<NEW_PRIVATE_SITE_ID>',d1:'DB'};
