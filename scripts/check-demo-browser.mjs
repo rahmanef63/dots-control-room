@@ -107,6 +107,10 @@ async function caseRun(width,height,mode,deep){
      check(!await el('linkedWork').evaluate(x=>x.open),'linked activity is collapsed initially');
      await el('linkedWorkLabel').click();await readable(page,'#linkedWorkRows','Check keyboard navigation');
      await readable(page,'#linkedWorkRows','Review the mobile drawer');
+     const branches=el('linkedWorkRows').locator('.ws-branch');
+     check(await branches.count()===2,'one branch per assigned slot');
+     await branches.last().locator(':scope > summary').focus();await page.keyboard.press('Enter');
+     await branches.last().locator('.ws-archive summary').click();
      await readable(page,'#linkedWorkRows','first draft does not label the close control');
      check(true,'group contains actual sample tasks, blocker and reports');
      check(await el('linkedWorkRows').locator('.ws-state-mark[data-state="blocked"]').count()>0,'earlier blocked report remains visibly distinct from final completion');
@@ -132,7 +136,7 @@ async function caseRun(width,height,mode,deep){
      await el('inspectActivity').click();
      await readable(page,'#chatInspector','Keyboard and mobile review');
      await readable(page,'#chatInspector',/recorded reports|reports|updates/i);
-     await readable(page,'#chatInspector','Focus returns to the trigger');
+     await readable(page,'#wsInspection > .ws-scoped-list','Focus returns to the trigger');
      check(true,'selected Inspector reads the explicitly linked run');
      if(small){await page.keyboard.press('Escape');}
      await session('Handoff notes');await readable(page,'#cmdFeed','What should the handoff include?');
@@ -188,7 +192,114 @@ async function caseRun(width,height,mode,deep){
    output.push({width,height,mode,checks:checks.length,coverage:checks});
  }finally{await ctx.close();fixture?.close();DB?.close();}
 }
+// Time only moves between the fixture's report batches when the test advances it.
+// An unrelated coordinator snapshot is already old before the selected run begins.
+async function checkRunScope(width,height,theme){
+ const origin='http://127.0.0.1:4173',queue=[],checks=[],errors=[];
+ const pause=(ms,_,{signal})=>ms===980?Promise.resolve():new Promise((resolve,reject)=>{
+   queue.push(resolve);signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+ });
+ const f=await createDemoFixture(worker,{origin,now:Date.now()-360000,swarm:true,pause});
+ const ctx=await browser.newContext({viewport:{width,height},locale:'en-US',serviceWorkers:'block',reducedMotion:'reduce'});
+ const check=(ok,msg)=>{assert.ok(ok,msg);checks.push(msg)};
+ const mobile=width<1100;
+ let scenario='';
+ try{
+   const chat=await (await f.request('/api/chat')).json(),session=chat.sessions.find(x=>x.title==='Release review');
+   const runPath='/api/agent-runs/'+session.run_id;
+   await ctx.route('**/*',async route=>{
+     const request=route.request(),url=new URL(request.url());
+     if(url.origin!==origin){errors.push('external request');return route.abort()}
+     if(url.pathname==='/api/live')return route.fulfill({status:204,body:''});
+     if(scenario==='denied'&&url.pathname===runPath)return route.fulfill({status:403,body:'{}'});
+     const resp=await f.request(url.href,{method:request.method(),headers:await request.allHeaders(),body:request.postDataBuffer()||undefined});
+     let body=Buffer.from(await resp.arrayBuffer());
+     if(url.pathname===runPath&&scenario){
+       const result=JSON.parse(body);
+       if(scenario==='expired')result.run.expires_at=new Date(Date.now()-1).toISOString();
+       if(scenario==='old')for(const event of result.events)event.received_at=new Date(Date.now()-180000).toISOString();
+       if(scenario==='wrong')result.run.id=f.runId;
+       if(scenario==='overlap'){
+         const foreign={...result.events[0],slot:1,seq:12,state:'running'};
+         result.events.push(result.events[0],{...foreign,source:'unverified'},
+           {...foreign,run_id:f.runId},{...foreign,session_id:'another-session'});
+       }
+       body=Buffer.from(JSON.stringify(result));
+     }
+     await route.fulfill({status:resp.status,headers:Object.fromEntries(resp.headers),body});
+   });
+   const page=await ctx.newPage();page.setDefaultTimeout(5500);page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(origin,{waitUntil:'domcontentloaded'});
+   const click=sel=>page.locator(sel).click();
+   const fit=async()=>check(await page.evaluate(()=>['cmdThread','inspectBody','conversationPane','appShell'].every(id=>{
+     const n=document.getElementById(id);return n.scrollWidth<=n.clientWidth+1;
+   })&&document.documentElement.scrollWidth===innerWidth),'panes fit at '+width);
+   const count=async n=>{
+     await page.waitForSelector('#workspaceAvatar[data-count="'+n+'"]');
+     await page.waitForFunction(n=>[...document.querySelectorAll('.ws-member')].filter(x=>getComputedStyle(x).visibility==='visible').length===n,n);
+     const geo=await page.evaluate(()=>{
+       const face=document.querySelector('.ws-face').getBoundingClientRect(),bar=document.querySelector('#threadBar').getBoundingClientRect();
+       const seen=[...document.querySelectorAll('.ws-member')].filter(el=>getComputedStyle(el).visibility==='visible').map(x=>x.getBoundingClientRect());
+       return [seen.filter(x=>x.right<=face.left+1).length,seen.filter(x=>x.left>=face.right-1).length,
+         seen.every(x=>x.width>8&&x.left>=bar.left&&x.right<=bar.right&&x.bottom<=bar.bottom&&x.top>=bar.top),
+         document.querySelectorAll('#linkedRoster .ws-branch>summary [data-state="running"].ws-state-line').length];
+     });
+     check(geo[0]===Math.ceil(n/2)&&geo[1]===Math.floor(n/2)&&geo[2]&&geo[3]===n,'localized linked run, balanced '+n+' visible agents, same Inspector tally');
+   };
+   const refresh=async mode=>{
+     scenario=mode;
+     const read=page.waitForResponse(r=>new URL(r.url()).pathname===runPath);
+     await click('#refreshChat');await read;
+   };
+   await page.waitForSelector('#linkedWorkLabel');
+   if(theme==='light'){
+     if(mobile)await click('#showInspector');
+     await click('#inspectPreferences');await page.selectOption('#theme','light');await page.selectOption('#language','id');
+     await click('#inspectSummary');if(mobile)await page.keyboard.press('Escape');
+   }
+   await count(0);await fit();
+   await page.fill('#cmdInput','Check the release.');await click('#cmdSend');
+   await page.waitForSelector('#workspaceAvatar[data-count="0"]');
+   await page.getByText(/Queued · local example|Antre · contoh lokal/).waitFor();
+   const advance=async n=>{
+     assert.equal(queue.length,1);queue.shift()();await count(n);
+   };
+   await advance(6);
+   check(await page.evaluate(()=>document.getElementById('workspaceAvatar').getAnimations({subtree:true}).length===0),'reduced motion stops all mascot animations');
+   await click('#linkedWorkLabel');
+   const branch='#linkedWorkRows [data-slot="6"] .ws-branch';
+   await page.locator(branch+'>summary').focus();await page.keyboard.press('Enter');
+   await page.waitForFunction(sel=>{
+     const row=document.querySelector(sel+' .ws-steps').getBoundingClientRect(),pane=document.getElementById('cmdThread').getBoundingClientRect();
+     return row.top>=pane.top&&row.bottom<=pane.bottom+1;
+   },branch);
+   check(true,'last branch auto-scrolls inside the thread, clear of the composer');
+   await fit();await advance(5);
+   check(await page.locator(branch+'>summary').evaluate(el=>el.parentElement.open&&document.activeElement===el),'incoming reports preserve keyboard focus and expanded state');
+   await refresh('overlap');await count(5);
+   check(/\b7\s/.test(await page.innerText('#linkedWorkLabel')),'identical replay counted once and wrong origin, session or run excluded');
+   await refresh('old');await page.waitForSelector('#workspaceAvatar[data-mood="unknown"][data-count="0"]');
+   check(await page.locator('.ws-member[visibility="visible"]').count()===0,'stale linked reports never infer presence');
+   await refresh('expired');await page.waitForFunction(()=>document.querySelector('#swarmStatus').textContent.match(/unknown|tidak diketahui/i));
+   await refresh('wrong');await page.locator('#linkedWork').waitFor({state:'hidden'});
+   check(await page.locator('#linkedRoster').count()===0,'wrong run rejected');
+   await refresh('');await count(5);
+   await ctx.setOffline(true);await page.waitForSelector('#workspaceAvatar[data-mood="sleep"][data-count="0"]');
+   await ctx.setOffline(false);await count(5);check(true,'offline sleeps and reconnect restores selected run');
+   for(const n of [4,3,2,1,0])await advance(n);
+   check(await page.locator('#linkedProgress progress').evaluate(n=>n.max===6&&n.value===5),'blocked is neither done nor active');
+   if(mobile){
+     await click('#showInspector');await click('#linkedRoster [data-slot="3"] .ws-branch > summary');await fit();
+     await page.keyboard.press('Escape');check(await page.locator('#showInspector').evaluate(el=>document.activeElement===el),'Escape restores focus');
+   }
+   await refresh('denied');await page.locator('#linkedWork').waitFor({state:'hidden'});
+   check(await page.locator('#linkedRoster,.ws-branch,.ws-turn,.ws-member[visibility="visible"]').count()===0,'denial wipes tree, bubbles and active counts');
+   check(!errors.length,'no unintended request or browser error');
+   output.push({width,height,mode:'linked run / stale workspace / '+theme,checks:checks.length,coverage:checks});
+ }finally{await ctx.close();await f.close()}
+}
 try{
+ if(audit)for(const [width,height,theme] of [[320,700,'light'],[390,844,'dark'],[768,920,'light'],[1440,900,'dark']])await checkRunScope(width,height,theme);
  await caseRun(1440,900,'demo',true);
  await caseRun(390,844,'demo',true);
  if(audit)await caseRun(320,700,'demo',false);

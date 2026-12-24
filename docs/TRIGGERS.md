@@ -1,6 +1,6 @@
 # What wakes the Dot?
 
-**This public v29 template does not dispatch to a live Dot.** Chat is a local simulation: only the loopback coordinator can reply; the hosted template lists and creates empty owner sessions. The optional peer stays unpaired. There is no native MCP server, external command inbox, attachment upload or outgoing wake in this release. The optional recipes below apply only after the owner separately implements and verifies those systems.
+**This public template does not dispatch to a live Dot.** Chat is a local simulation: only the loopback coordinator can reply; the hosted template lists and creates empty owner sessions. The optional peer stays unpaired. There is no native MCP server, external command inbox, attachment upload or outgoing wake in this release. The optional recipes below apply only after the owner separately implements and verifies those systems.
 
 A durable dashboard item and an agent turn are different things. **Saving a request records intent; it does not immediately wake a Dot.** The useful proof is the same request ID in three places: an authenticated owner submission, a real handling turn, and the result the owner can read after refreshing the board.
 
@@ -126,3 +126,37 @@ After an actual step, append `running`, `blocked` or `done` to `POST /api/agent-
 | Cancellation, expired window or disconnected connector | Stop. Report only the proven state; do not silently switch accounts, widen permissions, or create endless polling. |
 
 Do not enable external routing in a fresh checkout as a “test.” Use synthetic local events first, then a harmless owner-approved round trip on a private deployment. Keep actual addresses, endpoint credentials, tenant IDs, per-run tickets, leases, snapshots and customer data out of the public repository.
+
+## Optional v36 event contract
+
+**External implementation required.** The template exposes reporting routes and a limited owner chat API. Nothing in `npm run demo:swarm` subscribes an agent or tests wake latency. The names in this section describe a compatible private adapter. They are not routes you can call on this Worker.
+
+### Prepare an isolated integration
+
+1. Start with sending and event intake disabled. Provision a private, owner-scoped command store with transactional compare-and-set, an authenticated runner and a provider that supports subscribing to your own event source. Stop here if any one is unavailable. Do not add a public webhook or expose the preview.
+2. Configure placeholders `<owner>`, `<authorized-runner>`, `<subscription>` and `<event-source>` in the private service. Use the provider’s supported authentication and verification library, a narrow runner role, revocation and short expiries. Keep keys, tickets and leases out of client code, repository files, logs and event bodies.
+3. Verify the actual owner, subscription, issuer, role and event type. Restrict the receiver to the intended coordinator. Reject a peer, unknown source, expired event or mismatched owner before looking up chat content. Check subscription status with a read-only call. A subscription is not a presence signal.
+4. For every owner send, persist a new command with immutable owner, session, target and creation time. Use a stable idempotency key. Reuse with different data must fail. Publish a minimal signed signal only after commit. Bind the provider’s accepted delivery, command ID and fresh signal ID together. The authenticated event data needs only these two opaque references.
+
+```json
+{"data":{"command_id":"<new-command-id>","signal_id":"<unique-signal-id>"}}
+```
+
+5. On verified intake call `command_event_start` with that exact pair. Atomically consume the event and transition only the matching queued command to running. Return `execute: true`, one new scoped lease and bounded same-session context only to the winner. A concurrent poll, replay or standby continuation must lose the same claim. Never fall back to the newest command or expose history on a losing call.
+6. Correlate the saved receipt with `evt_` followed by the **same authenticated** `data.signal_id`. Report `receipt_matched: true` only after checking the persisted association against the accepted event for that command. A string prefix, HTTP acceptance or matching format is insufficient. Keep a scheduled fallback’s opaque receipt separate. A missing receipt is unknown, and a mismatch must remain visible. Neither proves an answer.
+7. For a simple text turn, call `command_reply_standby` instead of `command_finish`. Commit the reply once **before waiting**. Wait at most **15 seconds** in that call for one new, accepted, sequential text event for the exact same owner, coordinator and session ID. Require a different command ID, a new signal and the same atomic winner test. A continuation gets its own lease. Limit a chain to three continuations. No qualifying event means return without executing anything else.
+8. End the wait on expiry, cancellation, archive, revocation or unsupported input such as an attachment. Leave other chats independent. Reconcile an ambiguous timeout via status and the stored answer before retrying any side effect. No continuous standby or sub-five-second response is guaranteed. A recorded `standby_armed_at` or `start_source` of `event` or `standby` explains a past action, not current availability.
+
+### Acceptance checks for your adapter
+
+Use an isolated owner and synthetic text. These are requirements for the separate adapter, **not tests passed by this repository**.
+
+| Test | Required observation |
+| --- | --- |
+| A1 followed by A2 within 15 seconds | A1 is readable before A2 arrives. A2 starts once, with its own matching receipt and only session A context. Both results survive reload. |
+| B1 while A is waiting, then a late A3 | The wait cannot consume B1. A3 needs an independent verified start after the window closes. |
+| Delivery replay, poll and standby race | One execution right and at most one committed answer per command. No additional context or lease to losers. |
+| Wrong owner, role, target, session, signal or stale delivery | No execution, no content, no false receipt match. Revocation immediately closes eligibility. |
+| Disconnected, unsupported or unverified | Leave delivery disabled or unknown. Separate submission, accepted signal, actual start and saved answer timestamps. |
+
+The local regression suite covers **local** send deduplication, report scoping, stale status, access denial and replay isolation. It does not exercise the private steps above.

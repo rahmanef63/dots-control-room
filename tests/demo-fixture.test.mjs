@@ -52,3 +52,42 @@ test('multi-turn direct sends stay in their own local session; no peer or extern
 test('local seed helper accepts only an exact loopback HTTP origin',async()=>{
  await assert.rejects(()=>createDemoFixture(worker,{origin:'https://example.invalid'}));
 });
+
+test('optional rehearsal queues on the first saved turn only, then reports six to zero in the same run',async t=>{
+ const steps=[];
+ const pause=(ms,_,{signal})=>ms===980?Promise.resolve():new Promise((resolve,reject)=>{
+   steps.push(resolve);signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+ });
+ const f=await createDemoFixture(worker,{swarm:true,pause});t.after(f.close);
+ const session=(await (await f.request('/api/chat')).json()).sessions.find(x=>x.title==='Release review');
+ const url='/api/chat/sessions/'+session.id+'/messages',read=async()=> (await f.request('/api/agent-runs/'+session.run_id)).json();
+ const key=crypto.randomUUID(),body={text:'Check the release',target:'coordinator'};
+ assert.equal((await read()).simulation,'ready');
+ assert.equal((await owned(f,url,{...body,target:'peer'})).status,409);
+ assert.equal((await owned(f,'/api/chat/sessions/'+sessionIds.notes+'/messages',body)).status,201);
+ assert.equal((await read()).simulation,'ready');
+ assert.equal((await owned(f,url,body,key)).status,201);
+ assert.equal((await owned(f,url,body,key)).status,200);
+ assert.equal((await owned(f,url,{text:'Different',target:'coordinator'},key)).status,409);
+ assert.equal((await read()).simulation,'queued');
+ assert.equal((await read()).events.length,0);
+ for(const n of [6,5,4,3,2,1,0]){
+   assert.equal(steps.length,1);steps.shift()();
+   let run;
+   for(let attempt=0;attempt<200;attempt++){
+     await new Promise(resolve=>setImmediate(resolve));run=await read();
+     if(run.events.length===12-n&&run.simulation===(n?'playing':'finished'))break;
+   }
+   const seen=new Map();
+   for(const e of run.events)if((seen.get(e.slot)?.seq||0)<e.seq)seen.set(e.slot,e);
+   assert.equal(run.simulation,n?'playing':'finished');
+   assert.equal([...seen.values()].filter(e=>e.state==='running').length,n);
+   assert.equal(run.events.length,12-n);
+   assert.equal(seen.get(1).report.steps.length,3);
+   if(n<=4)assert.equal(seen.get(3).state,'blocked');
+   assert.doesNotMatch(JSON.stringify(run),/ticket|fingerprint|write_id/i);
+ }
+ assert.equal((await owned(f,url,body)).status,201);
+ assert.equal(steps.length,0);
+ assert.equal((await (await f.request('/api/agent-runs/'+f.runId)).json()).events.length,5);
+});

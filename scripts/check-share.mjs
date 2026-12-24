@@ -16,7 +16,7 @@ const reviewed={
  drizzle:['0000_initial.sql','0001_chat.sql'],
  ui:['dashboard.html'],
  worker:['main.mjs','chat.mjs'],
- scripts:['build.mjs','check-share.mjs','share-media.mjs','preview.mjs','run-preference.mjs','demo-fixture.mjs','check-demo-browser.mjs'],
+ scripts:['build.mjs','check-share.mjs','share-media.mjs','preview.mjs','run-preference.mjs','demo-fixture.mjs','check-demo-browser.mjs','swarm-fixture.mjs','capture-v36.mjs'],
  tests:['contracts.test.mjs','dashboard.test.mjs','run-preference.test.mjs','security-release.test.mjs','share-privacy.test.mjs','sqlite-fixture.mjs','ui.test.mjs','build-private-boundary.test.mjs','chat.test.mjs','demo-fixture.test.mjs'],
 };
 const dirs=new Set(Object.keys(reviewed));
