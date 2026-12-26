@@ -406,6 +406,32 @@ body{display:block}#appShell{--session-w:246px;--inspector-w:var(--resized-inspe
 #appShell .ws-nav button[aria-selected=true]{background:var(--workspace-selected);color:var(--ink);font-weight:620}
 #appShell .ws-recents{justify-content:space-between;color:var(--dim);font-size:12px;font-weight:550;padding:19px 12px 4px}
 #sessionList{flex:1;min-height:0;overflow:auto;list-style:none;margin:0;padding:0}.session-action{min-height:40px;display:block;width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;padding:8px 12px;color:var(--dim);font-size:14px}.session-action[aria-current=true]{background:var(--workspace-selected);color:var(--ink)}
+/* Project disclosure controls stay inside the existing scrollable rail. */
+#sessionList .ws-fold{padding:0;margin:0;list-style:none}
+#sessionList .ws-folder{display:flex;align-items:center;min-width:0;gap:2px}
+#sessionList .ws-folder>button{min-height:44px;min-width:0;gap:7px;padding:5px 8px;line-height:1.35}
+#sessionList .ws-folder>button:first-child{flex:1;justify-content:flex-start;min-width:0}
+#sessionList .ws-folder .ws-edit{width:44px;flex:none;color:var(--dim);letter-spacing:1px}
+#sessionList .ws-fold-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#sessionList .ws-folder [aria-expanded]::before{content:"";width:7px;height:7px;border-block-end:1.5px solid;border-inline-end:1.5px solid;transform:rotate(-45deg);margin:0 4px 0 2px;color:var(--dim);flex:none}
+#sessionList .ws-folder [aria-expanded=true]::before{transform:rotate(45deg)}
+#sessionList .ws-item button:first-child{display:block;padding-left:23px;min-height:50px}
+#sessionList .ws-item :is(span,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#sessionList .ws-item small{margin-top:3px;color:var(--dim);font-size:12px}
+#sessionList .ws-item .ws-session-model{white-space:normal;overflow-wrap:anywhere}
+#sessionList .ws-item button[aria-current=true]{font-weight:620}
+#sessionList .ws-folder button:focus-visible{outline-offset:-3px}
+#sessionList .ws-folder button:disabled{opacity:.5}
+.ws-organize form{display:grid;gap:14px}
+.ws-organize h2{font-size:18px;line-height:1.35}
+.ws-organize label{display:grid;gap:6px;color:var(--dim);font-size:14px}
+.ws-organize input[type=text],.ws-organize select{min-width:0;width:100%;font-size:16px;min-height:44px;padding:8px;border:1px solid var(--line);background:var(--workspace-soft);color:var(--ink);border-radius:8px}
+.ws-organize label:has([type=checkbox]){display:flex;align-items:center;min-height:44px;gap:10px}
+.ws-organize [type=checkbox]{width:19px;height:19px;accent-color:var(--workspace-brand)}
+.ws-organize button{min-height:44px}
+.ws-organize [role=alert]:empty{display:none}
+.ws-observation{display:flex;gap:2px 10px;flex-wrap:wrap;overflow-wrap:anywhere}
+.ws-observation span{color:var(--dim);font-size:12px;line-height:1.5}
 #sessionSearch{width:100%;min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:6px 10px}
 .ws-profile{margin-top:auto;border-top:1px solid var(--line);padding-top:5px}.ws-profile small,#appShell .ws-caption{font-size:12px;color:var(--dim);line-height:1.4}.ws-profile strong,.ws-profile small{display:block}
 .ws-profile .ws-person{display:grid;place-items:center;background:var(--workspace-selected);width:33px;height:33px;border-radius:50%}
@@ -1904,12 +1930,161 @@ function installWorkspace(){
  }
  function normalizeSession(v){
   if(!regularObj(v)||!safeId(v.id))return null;
-  return {id:v.id,title:val(v.title,80)||t('Untitled chat','Chat tanpa judul'),updated_at:val(v.updated_at,40),created_at:val(v.created_at,40),run_id:safeId(v.run_id)?v.run_id:null,messages:(Array.isArray(v.messages)?v.messages:[]).slice(-160).filter(x=>regularObj(x)&&safeId(x.id)&&['owner','coordinator','peer','agent'].includes(x.role)).map(x=>({id:x.id,role:x.role,text:val(x.text,5000),source:val(x.source,50),state:val(x.state,55),timestamp:val(x.timestamp,40),target:val(x.target,65)}))};
+  return {id:v.id,title:val(v.title,96)||t('Untitled chat','Chat tanpa judul'),project_id:validSelection(v.project_id)?v.project_id:null,archived:v.archived===true,
+    revision:revision(v.revision)?v.revision:0,observation:regularObj(v.observation)?v.observation:null,
+    updated_at:val(v.updated_at,40),created_at:val(v.created_at,40),run_id:safeId(v.run_id)?v.run_id:null,messages:(Array.isArray(v.messages)?v.messages:[]).slice(-160).filter(x=>regularObj(x)&&safeId(x.id)&&['owner','coordinator','peer','agent'].includes(x.role)).map(x=>({id:x.id,role:x.role,text:val(x.text,5000),source:val(x.source,50),state:val(x.state,55),timestamp:val(x.timestamp,40),target:val(x.target,65)}))};
  }
  function knownSource(s){return ({fixture:t('Synthetic fixture','Data contoh sintetis'),demo_local:t('Local demo','Demo lokal'),owner_session:t('Owner session','Sesi pemilik')})[s]||t('Not reported','Belum dilaporkan')}
  function roleText(r){return ({owner:t('Owner','Pemilik'),coordinator:t('Coordinator','Koordinator'),agent:t('Subagent','Subagen'),peer:t('Peer','Agen lain')})[r]||t('Unknown','Tidak diketahui')}
  function header(){el('workspaceTitle').textContent=(state.tab==='chat'?session()?.title||t('New chat','Chat baru'):state.tab==='agents'?t('Agents','Agen'):t('Activity history','Riwayat aktivitas'));el('workspaceNotice').textContent=notice();portrait();waiting()}
- function recent(){const list=el('sessionList');list.replaceChildren();const a=state.sessions.filter(x=>x.title.toLocaleLowerCase().includes(state.search.toLocaleLowerCase()));el('sessionCount').textContent=String(a.length);
+ // Visibility, folder membership and model provenance follow immutable IDs.
+ // Titles, drafts, report prose and provider configuration cannot supply evidence.
+ let catalog=null,editor=null;
+ const folds=new Map(),revision=n=>Number.isSafeInteger(n)&&n>=0;
+ const unknown=()=>t('Unknown','Tidak diketahui');
+ const noFolder=()=>t('Unassigned','Tanpa proyek');
+ const archivedLabel=()=>t('Archive','Arsip');
+ const fixtureLabel=()=>t('Synthetic fixture','Contoh sintetis');
+ const sessionSource=s=>knownSource(s.messages.at(-1)?.source||'demo_local');
+ function readCatalog(data){
+   if(!canSend()||window.location?.protocol!=='http:'||window.location?.hostname!=='127.0.0.1'||
+      data?.source!=='synthetic_fixture'||!Array.isArray(data.projects)||data.projects.length>16)return null;
+   const projects=new Map();
+   for(const p of data.projects){
+     if(!validSelection(p?.id)||!val(p.title,96).trim()||!revision(p.revision)||projects.has(p.id))return null;
+     projects.set(p.id,{id:p.id,title:val(p.title,96),revision:p.revision});
+   }
+   return {projects,reports:Array.isArray(data.reports)?data.reports.slice(0,96):[]};
+ }
+ function clearCatalog(){
+   catalog=null;folds.clear();if(editor){editor.close();editor.remove();editor=null}
+ }
+ function observed(item){
+   const meta=item?.source==='synthetic_fixture'&&iso(item.at)?reportMeta(item):{};
+   const model=meta.model&&meta.model!==unreported?meta.model:unknown();
+   const effort=meta.effort&&meta.effort!==unreported?meta.effort:unknown();
+   return {model,effort,at:model!==unknown()||effort!==unknown()?item.at:null};
+ }
+ function chatObservation(s){
+   const last=s.messages.at(-1),proof=s.observation;
+   return observed(catalog&&proof?.session_id===s.id&&validSelection(last?.id)&&
+     last.role==='coordinator'&&last.source==='fixture'&&last.id===proof.message_id&&last.timestamp===proof.at?proof:null);
+ }
+ function showEventModel(host,id,event){
+   if(!catalog)return;
+   const matches=event?catalog.reports.filter(p=>p?.run_id===id&&p.slot===event.slot&&p.seq===event.seq&&p.at===event.stamp):[];
+   const {model,effort}=observed(matches.length===1?matches[0]:null);
+   const item=create('div',undefined,'ws-observation');
+   item.append(create('span','Model: '+model),create('span',t('Effort: ','Upaya: ')+effort),create('span',fixtureLabel()));
+   host.append(item);
+ }
+ const folderOf=s=>s.archived?'archive':catalog?.projects.has(s.project_id)?s.project_id:'unassigned';
+ function organize(record,button,isChat){
+   if(!catalog||state.busy||denied||editor)return;
+   const dialog=editor=create('dialog',undefined,'compact-dialog ws-organize');
+   const form=create('form'),heading=create('h2',isChat?t('Organize chat','Atur chat'):t('Rename project','Ubah nama proyek'));
+   heading.id='organizeHeading';dialog.setAttribute('aria-labelledby',heading.id);form.autocomplete='off';
+   const label=create('label',isChat?t('Chat name','Nama chat'):t('Project name','Nama proyek'));
+   const input=create('input');input.id='organizeTitle';input.type='text';input.maxLength=96;input.value=record.title;input.required=true;input.dir='auto';
+   label.append(input);form.append(heading,label);
+   const options=create('select'),archive=create('input');
+   if(isChat){
+     const to=create('label',t('Project','Proyek')),move=create('label',archivedLabel());
+     const blank=create('option',noFolder());blank.value='';options.append(blank);
+     for(const p of catalog.projects.values()){
+       const option=create('option',p.title);option.value=p.id;options.append(option);
+     }
+     options.value=record.project_id||'';options.id='organizeProject';to.append(options);
+     archive.type='checkbox';archive.id='organizeArchive';archive.checked=record.archived;move.prepend(archive);form.append(to,move);
+   }
+   const actions=create('div',undefined,'managedactions'),cancel=create('button',t('Cancel','Batal')),save=create('button',t('Save','Simpan'));
+   const alert=create('span');alert.setAttribute('role','alert');
+   save.id='organizeSave';cancel.type='button';save.type='submit';actions.append(cancel,save);form.append(alert,actions);dialog.append(form);
+   const dismiss=()=>{if(!save.disabled)dialog.close()};
+   cancel.onclick=dismiss;bindDismiss(dialog,dismiss);
+   dialog.addEventListener('close',()=>{
+     dialog.remove();if(editor===dialog)editor=null;
+     if(!denied&&catalog)(button.isConnected?button:el('sessionList').querySelector('[data-edit="'+record.id+'"]')||el('findChats')).focus({preventScroll:true});
+   });
+   form.addEventListener('submit',async e=>{
+     e.preventDefault();
+     if(!catalog||state.busy||denied)return;
+     const title=input.value.trim();
+     if(!title||new TextEncoder().encode(title).length>96){
+       alert.textContent=t('Enter a name of up to 96 bytes.','Masukkan nama hingga 96 byte.');input.focus();return;
+     }
+     const data={title,revision:record.revision,project_id:isChat?options.value||null:record.id};
+     if(isChat)Object.assign(data,{session_id:record.id,archived:archive.checked});
+     const epoch=accessEpoch;
+     state.seq++;state.busy=true;save.disabled=cancel.disabled=true;controls();
+     try{
+       const saved=await api('/api/chat/organization','POST',data,crypto.randomUUID());
+       if(epoch!==accessEpoch||denied)return;
+       if(saved?.id!==record.id||saved.revision!==record.revision+1)throw Error('edit');
+       if(isChat)folds.set(folderOf(data),true);
+       state.search='';el('sessionSearch').value='';state.refreshRequested=true;dialog.close();
+     }catch{
+       if(epoch===accessEpoch&&!denied){
+         alert.textContent=t('Changes unconfirmed. Close and refresh before retrying.','Perubahan belum terkonfirmasi. Tutup dan muat ulang sebelum mencoba lagi.');
+         save.disabled=cancel.disabled=false;
+       }
+     }finally{finishRequest(epoch)}
+   });
+   document.body.append(dialog);dialog.showModal();input.focus();input.select();
+ }
+ function projectList(list){
+   const q=state.search.trim().toLocaleLowerCase();
+   const selected=session(),groups=[...catalog.projects.values(),{id:'unassigned',title:noFolder()},{id:'archive',title:archivedLabel()}];
+   const fullTime=new Intl.DateTimeFormat(language==='id'?'id-ID':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+   const edit=(item,chat)=>{
+     const button=create('button','···','ws-bare ws-edit');
+     button.type='button';button.dataset.edit=item.id;button.setAttribute('aria-haspopup','dialog');
+     button.title=(chat?t('Organize chat','Atur chat'):t('Rename project','Ubah nama proyek'))+' · '+item.title;
+     button.setAttribute('aria-label',button.title);button.onclick=()=>organize(item,button,chat);
+     return button;
+   };
+   const heading=t('Projects','Proyek');el('recentLabel').textContent=heading+t(' · Synthetic',' · Sintetis');list.setAttribute('aria-label',heading);
+   let found=0;
+   for(const group of groups){
+     const groupMatch=group.title.toLocaleLowerCase().includes(q);
+     const chats=state.sessions.filter(s=>folderOf(s)===group.id&&(groupMatch||s.title.toLocaleLowerCase().includes(q)));
+     if(q&&!chats.length)continue;
+     found+=chats.length;
+     const section=create('li'),header=create('div',undefined,'ws-folder'),control=create('button',undefined,'ws-bare');
+     section.dataset.folder=group.id;
+     const body=create('ul',undefined,'ws-fold');body.id='folder-'+group.id;
+     control.type='button';control.title=group.title;control.setAttribute('aria-controls',body.id);
+     control.append(create('span',group.title,'ws-fold-title'),create('small',String(chats.length),'ws-caption'));
+     const setOpen=open=>{body.hidden=!open;control.setAttribute('aria-expanded',String(open))};
+     setOpen(Boolean(q)||(folds.get(group.id)??(selected&&folderOf(selected)===group.id)));
+     control.onclick=()=>{const open=body.hidden;setOpen(open);if(!q)folds.set(group.id,open)};
+     header.append(control);if(catalog.projects.has(group.id))header.append(edit(group,false));
+     for(const s of chats){
+       const li=create('li',undefined,'ws-folder ws-item'),b=create('button',undefined,'session-action');
+       b.type='button';b.setAttribute('aria-current',String(s.id===state.selected));b.dataset.session=s.id;
+       const title=create('span',s.title);title.dir='auto';b.append(title);
+       const stamp=iso(s.updated_at)?fullTime.format(new Date(s.updated_at)):unknown();
+       const status=s.archived?t('Archived','Diarsipkan'):s.messages.length?t('Saved','Tersimpan'):t('Empty','Kosong');
+       const {model,effort}=chatObservation(s);
+       const modelText='Model · '+model;
+       b.append(create('small',status+' · '+stamp),create('small',modelText,'ws-session-model'));
+       b.title=[s.title,sessionSource(s),clock(s.updated_at),modelText,t('Effort · ','Upaya · ')+effort].join(' · ');
+       b.onclick=()=>choose(s.id,true);li.append(b,edit(s,true));body.append(li);
+     }
+     if(!chats.length)body.append(create('li',t('No chats','Belum ada chat'),'ws-caption'));
+     section.append(header,body);list.append(section);
+   }
+   el('sessionCount').textContent=found+t(found===1?' chat':' chats',' chat');
+   if(!found&&q)list.append(create('li',t('No matching chats','Tidak ada chat yang cocok'),'ws-caption'));
+ }
+ function recent(){const list=el('sessionList'),editId=document.activeElement?.dataset?.edit;list.replaceChildren();
+  if(catalog){
+   projectList(list);
+   if(validSelection(editId))list.querySelector('[data-edit="'+editId+'"]')?.focus({preventScroll:true});
+   return;
+  }
+  const label=t('Recent chats','Chat terbaru');el('recentLabel').textContent=label;list.setAttribute('aria-label',label);
+  const a=state.sessions.filter(x=>x.title.toLocaleLowerCase().includes(state.search.toLocaleLowerCase()));el('sessionCount').textContent=String(a.length);
   for(const s of a){const li=create('li'),b=create('button',s.title,'session-action');b.type='button';b.setAttribute('aria-current',String(s.id===state.selected));b.dir='auto';b.addEventListener('click',()=>choose(s.id,true));li.append(b);list.append(li)}
   if(!a.length&&state.search){const n=create('li',t('No matching chats','Tidak ada chat yang cocok'),'ws-caption');list.append(n)}
  }
@@ -1991,6 +2166,13 @@ function installWorkspace(){
     appendRecordedProgress(host,snapshotForChat(),true);return}
   if(!s){host.append(create('p',t('Choose a chat to inspect its messages and evidence.','Pilih chat untuk melihat pesan dan buktinya.'),'ws-inspect-sub'));return}
   addMeta(host,[[t('Messages','Pesan'),s.messages.length+''],[t('Updated','Diperbarui'),clock(s.updated_at)],[t('Delivery','Pengiriman'),t('No external delivery','Tidak dikirim keluar')]]);
+  if(catalog){
+    const {model,effort,at}=chatObservation(s);
+    addMeta(host,[[t('Project','Proyek'),catalog.projects.get(s.project_id)?.title||noFolder()],
+      [t('Status','Status'),s.archived?t('Archived','Diarsipkan'):s.messages.length?t('Saved','Tersimpan'):t('Empty','Kosong')],
+      [t('Source','Sumber'),sessionSource(s)],['Model',model],[t('Effort','Upaya'),effort],
+      [t('Observed','Tercatat'),at?clock(at):'']]);
+  }
   appendRecordedProgress(host,snapshotForChat());
   if(m){host.append(create('h3',t('Selected message','Pesan terpilih')));addMeta(host,[[t('Author','Penulis'),roleText(m.role)],[t('Source','Sumber'),knownSource(m.source)],[t('Recorded','Tercatat'),clock(m.timestamp)]]);const note=create('p',m.text,'ws-inspect-sub');note.dir='auto';host.append(note)}
   else host.append(create('p',t('Select a message to inspect its recorded source and time.','Pilih pesan untuk memeriksa sumber dan waktu yang tercatat.'),'ws-inspect-sub'));
@@ -2009,6 +2191,7 @@ function installWorkspace(){
   if(!state.sessions.some(x=>x.id===id))return;
   if(state.selected!==id){
     branches.clear();state.scope='';
+    if(catalog)folds.set(folderOf(state.sessions.find(s=>s.id===id)),true);
     if(state.selected)state.drafts.set(state.selected,val(el('cmdInput').value,2000));
     state.selected=id;state.message=null;state.linked=null;state.runSeq++;el('linkedWork').open=false;
     el('cmdInput').value=state.drafts.get(id)||'';
@@ -2201,10 +2384,11 @@ function installWorkspace(){
        }
        if(latest.next)body.append(create('p',t('Next: ','Berikutnya: ')+latest.next));
      }else body.append(create('p',t('Assigned. No direct report received.','Ditugaskan. Belum ada laporan langsung.')));
+     showEventModel(body,r.id,latest);
      if(previous.length){
        const archive=create('details',undefined,'ws-archive'),title=create('summary',t('Earlier reports','Laporan sebelumnya')+' · '+previous.length);
        observeDisclosure(title,archive,key+'-earlier');
-       const list=create('ul');for(const e of previous)list.append(eventRow(e,view,true));
+       const list=create('ul');for(const e of previous)list.append(eventRow(e,view,r.id,true));
        archive.append(title,list);body.append(archive);
      }
      branch.append(head,body);li.append(branch);tree.append(li);
@@ -2227,12 +2411,13 @@ function installWorkspace(){
    const roster=buildTree(r,'inspector',activity);roster.id='linkedRoster';host.append(box);
    (activity?host:box).append(roster);
  }
- function eventRow(e,view,archived=false){
+ function eventRow(e,view,runId,archived=false){
    const li=create('li',undefined,'ws-linked-row'),row=create('div',undefined,'ws-row');
    const current=view.event===e&&view.fresh;
    if(!archived)li.dataset.slot=String(e.slot);
    row.append(create('strong',nameOf(e.slot)),current?line(e.state):line('unknown',t('Reported: ','Tercatat: ')+displayedState(e.state),e.state),create('time',clock(e.stamp)));
    li.append(row,create('span',e.summary||displayedState(e.state)));
+   showEventModel(li,runId,e);
    if(e.next)li.append(create('small',t('Next: ','Berikutnya: ')+e.next));return li;
  }
  function scopedAssignments(r,host){
@@ -2253,6 +2438,7 @@ function installWorkspace(){
      body.append(create('span',item?.summary||t('No report','Belum ada laporan')));
      if(item?.next)body.append(create('small',t('Next: ','Berikutnya: ')+item.next));
      if(item)body.append(create('time',clock(item.stamp)));
+     showEventModel(body,r.id,item);
      wrap.append(name,body);row.append(wrap);
      if(!board){wrap.append(line(status,label));list.append(row);continue}
      if(status==='unknown')wrap.append(line(status,label));
@@ -2292,7 +2478,7 @@ function installWorkspace(){
    host.append(create('h3',r.title||t('Linked activity','Aktivitas tertaut')),note);
    if(kind==='logs'){
      const list=create('ul',undefined,'ws-scoped-list');
-     for(const e of r.events)list.append(eventRow(e,p.slots.get(e.slot)));
+     for(const e of r.events)list.append(eventRow(e,p.slots.get(e.slot),r.id));
      if(!r.events.length)list.append(create('li',t('No reports yet','Belum ada laporan'),'ws-inspect-sub'));
      host.append(list);
    }else scopedAssignments(r,host);
@@ -2497,7 +2683,7 @@ function installWorkspace(){
    suspendReads();clearWorkspace();state.linked=null;nextRead=0;presentRun();updateReports();
  });
  observeDisclosure(el('linkedWorkLabel'),el('linkedWork'));
- function wipe(){clearWorkspace();versions.clear();state.scope='';branches.clear();state.pending=null;state.refreshRequested=false;saveSelection(null);el('linkedWork').open=false;state.seq++;state.runSeq++;state.mode='denied';state.sessions=[];state.selected=null;state.message=null;state.linked=null;state.keys.clear();state.drafts.clear();state.caps={};state.participants=[];state.busy=false;state.search='';el('sessionSearch').value='';el('cmdInput').value='';state.panel='summary';closeDrawer(false);linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback('denied')}
+ function wipe(){clearCatalog();clearWorkspace();versions.clear();state.scope='';branches.clear();state.pending=null;state.refreshRequested=false;saveSelection(null);el('linkedWork').open=false;state.seq++;state.runSeq++;state.mode='denied';state.sessions=[];state.selected=null;state.message=null;state.linked=null;state.keys.clear();state.drafts.clear();state.caps={};state.participants=[];state.busy=false;state.search='';el('sessionSearch').value='';el('cmdInput').value='';state.panel='summary';closeDrawer(false);linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback('denied')}
  // An uncertain POST keeps its idempotency key in memory, scoped to this chat and
  // exact normalized text. Never key a retry by the current (possibly edited) input.
  function confirmedPair(owner,reply,key,text){
@@ -2529,6 +2715,7 @@ function installWorkspace(){
     if(seq!==state.seq||denied)return;
     if(!regularObj(a)||!['demo','unconfigured'].includes(a.mode)||!Array.isArray(a.sessions)||!regularObj(a.capabilities))throw Error('invalid');
     state.mode=a.mode;state.caps=a.capabilities;state.participants=(Array.isArray(a.participants)?a.participants:[]).filter(regularObj);
+    catalog=readCatalog(a.catalog);
     state.sessions=a.sessions.slice(0,100).map(normalizeSession).filter(Boolean).sort((x,y)=>(Date.parse(y.updated_at)||0)-(Date.parse(x.updated_at)||0)||x.id.localeCompare(y.id));
     if(state.sessions.some(s=>s.id===state.keys.get('new')?.key))state.keys.delete('new');
     if(canSend())state.sessions.forEach(reconcile);
@@ -2541,7 +2728,7 @@ function installWorkspace(){
     // Hide unreadable sessions. An interruption is recoverable within this tab.
     // A denied request takes the separate wipe() path and forgets drafts and keys.
     if(state.selected)state.drafts.set(state.selected,val(el('cmdInput').value,2000));
-    clearWorkspace();state.mode='offline';branches.clear();state.pending=null;state.caps={};state.participants=[];state.sessions=[];
+    clearCatalog();clearWorkspace();state.mode='offline';branches.clear();state.pending=null;state.caps={};state.participants=[];state.sessions=[];
     state.selected=null;state.message=null;state.linked=null;state.runSeq++;el('cmdInput').value='';
     linkedFeed();scopedViews();recent();feed();header();inspect();controls();feedback('load');
   }
@@ -2626,7 +2813,7 @@ function installWorkspace(){
  });
  on('dismissToast','click',dismissFeedback);
  document.addEventListener('keydown',e=>{
-   if(e.key!=='Escape'||e.defaultPrevented||state.drawer||!state.feedback||sheet.open||el('archiveDialog').open)return;
+   if(e.key!=='Escape'||e.defaultPrevented||state.drawer||editor?.open||!state.feedback||sheet.open||el('archiveDialog').open)return;
    e.preventDefault();dismissFeedback();
  });
  on('cmdInput','keydown',e=>{if(e.key==='Escape'&&!el('peerOptions').hidden){e.preventDefault();el('peerOptions').hidden=true;el('cmdInput').setAttribute('aria-expanded','false');return}
@@ -2635,7 +2822,7 @@ function installWorkspace(){
  grip.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const cur=Number(grip.getAttribute('aria-valuenow'))||338;width(e.key==='Home'?292:e.key==='End'?460:cur+(e.key==='ArrowLeft'?12:-12))});
  on('inspectGrip','pointerdown',e=>{if(compact())return;oldGrip={x:e.clientX,w:Number(grip.getAttribute('aria-valuenow'))||338};grip.setPointerCapture?.(e.pointerId)});on('inspectGrip','pointermove',e=>{if(oldGrip)width(oldGrip.w+oldGrip.x-e.clientX)});for(const event of ['pointerup','pointercancel'])on('inspectGrip',event,()=>{oldGrip=null});
  media.addEventListener?.('change',()=>closeDrawer(false));
- document.addEventListener('keydown',e=>{if(!state.drawer)return;if(e.key==='Escape'){e.preventDefault();closeDrawer();return}if(e.key!=='Tab')return;const pane=el(state.drawer==='left'?'chatSessions':'chatInspector');const list=[...pane.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary,[tabindex="0"]')].filter(x=>x.getClientRects?.().length);if(!list.length)return;const first=list[0],last=list.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
+ document.addEventListener('keydown',e=>{if(!state.drawer||editor?.open)return;if(e.key==='Escape'){e.preventDefault();closeDrawer();return}if(e.key!=='Tab')return;const pane=el(state.drawer==='left'?'chatSessions':'chatInspector');const list=[...pane.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),summary,[tabindex="0"]')].filter(x=>x.getClientRects?.().length);if(!list.length)return;const first=list[0],last=list.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}});
  for(const prefix of ['agentScope','historyScope']){
    for(const [suffix,scope] of [['Workspace','workspace'],['Chat','chat'],['Archive','archive']]){
      on(prefix+suffix,'click',()=>{

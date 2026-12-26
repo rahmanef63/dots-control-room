@@ -35,9 +35,26 @@ async function chatView(db,demo){
 }
 async function chatAPI(req,u,env){
  const db=env.DB,p=u.pathname,demo=chatDemo(u,env);
+ // Optional loopback-only fixture. No project seed, store or writer is packaged.
+ const catalog=demo&&env.LOCAL_PROJECTS;
  if(p==='/api/chat'){
   if(req.method!=='GET')fail(405,'method');
-  return json(await chatView(db,demo));
+  const view=await chatView(db,demo);
+  return json(catalog?catalog.view(view):view);
+ }
+ if(p==='/api/chat/organization'&&catalog){
+  if(req.method!=='POST')fail(405,'method');
+  const key=chatIdempotency(req,u),v=await readJSON(req,1024);
+  const chat=chatFields(v,['session_id','title','revision','project_id','archived']);
+  if(!chat&&!chatFields(v,['project_id','title','revision']))fail(422,'invalid_edit');
+  if(!Number.isSafeInteger(v.revision)||v.revision<0||
+     (chat&&(typeof v.session_id!=='string'||!uuidRE.test(v.session_id)||typeof v.archived!=='boolean'))||
+     ((!chat||v.project_id!==null)&&(typeof v.project_id!=='string'||!uuidRE.test(v.project_id))))fail(422,'invalid_edit');
+  const title=chatText(v.title,chatMaxTitle);
+  // Never accept a browser-provided transcript, assignment or model observation.
+  const result=catalog.change(await chatView(db,demo),key,{...v,title});
+  if(result.error)fail(result.status,result.error);
+  return json(result);
  }
  const create=p==='/api/chat/sessions';
  const route=!create&&/^\/api\/chat\/sessions\/([^/]+)\/messages$/.exec(p);

@@ -23,6 +23,22 @@ test('strict archive allowlist accepts candidate license and spec, rejects hidde
  await writeFile(join(root,'.env'),'synthetic only');assert.notEqual(run(['--source']).status,0);await rm(join(root,'.env'));
  await symlink('README.md',join(root,'docs','extra.md'));assert.notEqual(run(['--source']).status,0);
 }));
+test('only the reviewed CI workflow path is allowed and its contents are scanned',async()=>fixture(async(root,run)=>{
+ const dir=join(root,'.github','workflows'),ci=join(dir,'ci.yml');
+ await mkdir(dir,{recursive:true});
+ await writeFile(ci,'name: Example\n');
+ assert.equal(run(['--source']).status,0);
+ for(const file of [join(dir,'extra.yml'),join(root,'.github','settings.yml')]){
+  await writeFile(file,'name: Example\n');
+  assert.notEqual(run(['--source']).status,0);
+  await rm(file);
+ }
+ const marker=['synthetic','workflow','private'].join('-');
+ await writeFile(ci,'name: '+marker+'\n');
+ const result=run(['--source'],{DOTS_PRIVATE_MARKERS:marker});
+ assert.notEqual(result.status,0);
+ assert.ok(!(result.stdout+result.stderr).includes(marker));
+}));
 test('TRIGGERS guide is allowed by exact path only and is still scanned for private content',async()=>fixture(async(root,run)=>{
  const guide=join(root,'docs','TRIGGERS.md');
  await writeFile(guide,'# Trigger guide\n');assert.equal(run(['--source']).status,0);

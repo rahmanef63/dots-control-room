@@ -16,6 +16,8 @@ test('local builds exclude instance identity; hosted build copies only the minim
  assert.notEqual(build('--hosted').status,0);
  await writeFile(path,JSON.stringify(sample));
  assert.equal(build('--hosted').status,0);assert.deepEqual(JSON.parse(await readFile(dest,'utf8')),sample);
+ const bundled=await readFile(join(root,'dist','server','index.js'),'utf8');
+ assert.doesNotMatch(bundled,/Interface review|Release planning|First-run guide|demo:projects|project-fixture\.mjs|installProjects|coordinatorFixture|Coordinator ordering example/);
  // The old generated registration must not survive failure or leak into the next export.
  await writeFile(path,JSON.stringify({...sample,unrelated:'example'}));
  assert.notEqual(build('--hosted').status,0);await assert.rejects(access(dest));

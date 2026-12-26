@@ -6,6 +6,7 @@ Start from the new unconfigured source directory in [Setup](SETUP.md). Use a dis
 
 | Check | Command or observation | What a pass proves |
 | --- | --- | --- |
+| Syntax | `npm run lint` | Node parses the JavaScript modules and the embedded dashboard scripts without executing them. |
 | Contracts and UI | `npm test` | The Worker builds; request/response, SQL fixture and UI logic work in the tested local runtime. No real Sites sign-in, billing or D1 service is involved. |
 | Share hygiene | `npm run privacy` on the unconfigured distributable | The checker did not match known private markers in its allowed files. It cannot clear Git history, prove provenance, or certify that secrets are absent. |
 | Local build | `npm run build` | Produces `dist/server/index.js` and ordered SQL in `dist/drizzle/`. The local build never reads a private source manifest and removes any prior manifest from its output. `dev` and `test` also use the local build. |
@@ -13,6 +14,25 @@ Start from the new unconfigured source directory in [Setup](SETUP.md). Use a dis
 | Unconfigured hosted build | `npm run build:hosted` **before** writing any real manifest | The command **must fail**. The hosted build accepts only `project_id` and `d1: "DB"`; it rejects missing, placeholder or extra fields instead of silently dropping configuration. It does not modify platform settings or deploy. |
 
 On loopback, `GET /api/chat` reports `mode: "demo"`. A message to the local coordinator returns an explicitly simulated reply; the peer stays unpaired. The demo does not read your real chats, start agents, upload files, call connected apps or persist records between restarts. A second copy started elsewhere has its own temporary data.
+
+### Reproduce the GitHub Actions checks
+
+The [workflow](../.github/workflows/ci.yml) checks out the pull request head SHA or the pushed `main` SHA with read-only repository access. It runs on Node 24 with no package installation, deployment or application credentials. Use a fresh Git checkout at the revision being reviewed. The archive check reads committed files, so it cannot see unstaged changes.
+
+```sh
+git rev-parse HEAD
+export_dir="$(mktemp -d)"
+git archive HEAD | tar -x -C "$export_dir"
+node "$export_dir/scripts/check-share.mjs" --source
+npm run lint
+npm run build
+node --check dist/server/index.js
+test ! -e dist/.openai/hosting.json
+npm test
+npm run privacy
+```
+
+The Node suite covers owner access, report tickets, replay, project isolation and the packaging boundary. Use the [release checklist](PUBLIC_RELEASE.md) for a full history review. The hosted job does not run browser automation or verify a live deployment.
 
 ### Verify the public workspace
 
@@ -91,3 +111,19 @@ node scripts/capture-v44.mjs ../dots-captures
 Set `CHROME_PATH` to a local Chromium executable if needed. The capture script starts a fresh loopback server, blocks requests to other origins, performs the real form submission and clicks, takes seven PNGs and encodes a time-compressed 12-second GIF at 12 fps. It never installs dependencies or updates approved media automatically. Captures vary with local timestamps, fonts and animation phases. Review every image and every distinct animation frame, including any SVG references and metadata. New editions need new filenames and SHA-256 pins. Follow [the release checklist](PUBLIC_RELEASE.md).
 
 The deep browser test separately injects stale, mismatched, offline and denied cases into isolated fixtures. It checks expiry and recovery, rejects conflicting evidence and compares individual slots across the avatar, Inspector, Table, Kanban and history after leaving Checkpoints. It checks visible SVG geometry and Inspector counts at 320, 390, 768 and 1440 CSS pixels with reduced motion, using English/dark and Indonesian/light cases. No staging account, private gateway or real phone is involved.
+
+## Run the optional project catalog locally
+
+Run `npm run demo:projects` on loopback to start a separate in-memory example. The entry point passes `--projects` to the existing preview server. The fixture links three projects to six chat UUIDs and keeps two additional records in Unassigned and Archive. No schema migration or hosted account is involved.
+
+```sh
+npm run build
+node --test tests/demo-fixture.test.mjs
+node scripts/check-demo-browser.mjs --projects
+```
+
+The browser check uses the same optional Playwright and sandboxed Chromium setup as the full `--deep` check. It exercises the built Worker against the project fixture in offline contexts at 320, 390, 768 and 1440 CSS pixels. It covers selection after rename and reload, keyboard disclosure, moving a chat to and from Archive, rejected cross-scope metadata and owner denial.
+
+The catalog is a process-local overlay keyed by UUID. It never writes to the original transcripts or run links. Its bounded edit ledger remembers 512 changes per process. Refresh before retrying a conflicting edit. Restarting discards the ledger, aliases, assignments to projects and any new local chats. Archive is a reversible display category, not an access-control rule.
+
+Session evidence belongs to the latest recorded coordinator message in that exact chat. Assignment evidence belongs to one run, slot, sequence and timestamp. The synthetic fixture provides those separate examples outside the Worker. An unrecognized model, missing effort or mismatched observation stays **Unknown** independently. Local text replies, assignment names and report summaries cannot create observations. The demo does not test provider execution or collect runtime telemetry.

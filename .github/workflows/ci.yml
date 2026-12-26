@@ -1,0 +1,52 @@
+name: Dots Control Room CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, build, security tests and privacy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Verify the exact revision and distributable source
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD
+          export_dir="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$export_dir"
+          node "$export_dir/scripts/check-share.mjs" --source
+
+      - name: Check JavaScript syntax
+        run: npm run lint
+
+      - name: Build the unconfigured Worker
+        run: |
+          npm run build
+          node --check dist/server/index.js
+          test ! -e dist/.openai/hosting.json
+
+      - name: Test contracts, access controls and synthetic fixtures
+        run: npm test
+
+      - name: Scan the checkout, Git index and pinned media
+        run: npm run privacy

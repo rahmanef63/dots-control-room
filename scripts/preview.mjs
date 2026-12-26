@@ -5,7 +5,7 @@ import worker from '../dist/server/index.js';
 import {createDemoFixture} from './demo-fixture.mjs';
 const port=Number(process.env.PORT||4173);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid port');
-const host='127.0.0.1:'+port,origin='http://'+host,fixture=await createDemoFixture(worker,{origin,swarm:process.argv.includes('--swarm')});
+const host='127.0.0.1:'+port,origin='http://'+host,fixture=await createDemoFixture(worker,{origin,projects:process.argv.includes('--projects'),swarm:process.argv.includes('--swarm')});
 const s=http.createServer(async (incoming,out)=>{
   try{
     if(incoming.headers.host!==host || (incoming.headers.origin&&incoming.headers.origin!==origin)){

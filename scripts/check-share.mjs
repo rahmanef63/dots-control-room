@@ -11,15 +11,16 @@ const roots=new Set(['.gitignore','README.md','LICENSE','package.json']);
 // Explicit source inventory: even innocently named scripts can contain private
 // fixtures. Review every new path. Historical public paths must stay covered.
 const reviewed={
+ '.github/workflows':['ci.yml'],
  '.openai':['hosting.example.json'],
- docs:['API.md','DATA.md','DESIGN.md','SECURITY.md','SETUP.md','PUBLIC_RELEASE.md','REPRODUCIBILITY.md','TRIGGERS.md','examples.md','openapi.yaml'],
+ docs:['API.md','COORDINATOR.md','DATA.md','DESIGN.md','SECURITY.md','SETUP.md','PUBLIC_RELEASE.md','REPRODUCIBILITY.md','TRIGGERS.md','examples.md','openapi.yaml'],
  drizzle:['0000_initial.sql','0001_chat.sql'],
  ui:['dashboard.html'],
  worker:['main.mjs','chat.mjs'],
- scripts:['build.mjs','check-share.mjs','share-media.mjs','preview.mjs','run-preference.mjs','demo-fixture.mjs','check-demo-browser.mjs','swarm-fixture.mjs','capture-v36.mjs','capture-v44.mjs'],
- tests:['contracts.test.mjs','dashboard.test.mjs','run-preference.test.mjs','security-release.test.mjs','share-privacy.test.mjs','sqlite-fixture.mjs','ui.test.mjs','build-private-boundary.test.mjs','chat.test.mjs','demo-fixture.test.mjs'],
+ scripts:['build.mjs','lint.mjs','check-share.mjs','share-media.mjs','preview.mjs','run-preference.mjs','demo-fixture.mjs','project-fixture.mjs','check-demo-browser.mjs','swarm-fixture.mjs','capture-v36.mjs','capture-v44.mjs'],
+ tests:['contracts.test.mjs','coordinator-fixture.mjs','coordinator.test.mjs','dashboard.test.mjs','run-preference.test.mjs','security-release.test.mjs','share-privacy.test.mjs','sqlite-fixture.mjs','ui.test.mjs','build-private-boundary.test.mjs','chat.test.mjs','demo-fixture.test.mjs'],
 };
-const dirs=new Set(Object.keys(reviewed));
+const dirs=new Set(['.github',...Object.keys(reviewed)]);
 const knownPaths=new Set([...roots,...Object.entries(reviewed).flatMap(([dir,names])=>names.map(name=>dir+'/'+name))]);
 const allowed=p=>!markers.some(m=>p.toLowerCase().includes(m))&&(knownPaths.has(p)||Boolean(mediaSpec(p)));
 const markers=(process.env.DOTS_PRIVATE_MARKERS||'').split('\n').map(x=>x.trim().toLowerCase()).filter(x=>x.length>=3);
