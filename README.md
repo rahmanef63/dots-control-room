@@ -92,7 +92,7 @@ The animated dots in Chat mean **waiting for a reply**. They do not show token s
 
 **Using OpenBot?** [Copy the read-only OpenBot setup prompt](docs/TRIGGERS.md#openbot-quickstart) to check your own installation. A slot report alone cannot establish a bidirectional chat connection.
 
-## Unreleased demo changes
+## Projects preview
 
 - `npm run demo:projects` groups example chats by stable IDs. Rename a project, move a chat, or restore it from Archive. Each model label follows its own message or report.
 - A local coordinator test checks message order and reconnect behavior. The hosted API and database schema stay unchanged.
@@ -123,10 +123,13 @@ The animated dots in Chat mean **waiting for a reply**. They do not show token s
 Use [Setup](docs/SETUP.md) for a **new private instance**, a fresh D1 database and a secure owner binding. Keep the configured checkout private. Publishing this starter does not deploy a dashboard.
 
 ```sh
+npm run lint
+npm run build
 npm test
 npm run privacy
-npm run build
 ```
+
+[GitHub Actions](.github/workflows/ci.yml) checks the exact pull request head and each push to `main` on Node 24. It scans a clean source export, checks JavaScript syntax, builds locally and tests the access controls with synthetic data. The [optional browser checks](docs/REPRODUCIBILITY.md) run separately.
 
 - [Design](docs/DESIGN.md) · [Reproduce tests and captures](docs/REPRODUCIBILITY.md) · [Public release checks](docs/PUBLIC_RELEASE.md)
 - [HTTP API](docs/API.md) · [OpenAPI](docs/openapi.yaml) · [Examples](docs/examples.md)

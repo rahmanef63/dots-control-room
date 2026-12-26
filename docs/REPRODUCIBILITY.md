@@ -6,6 +6,7 @@ Start from the new unconfigured source directory in [Setup](SETUP.md). Use a dis
 
 | Check | Command or observation | What a pass proves |
 | --- | --- | --- |
+| Syntax | `npm run lint` | Node parses the JavaScript modules and the embedded dashboard scripts without executing them. |
 | Contracts and UI | `npm test` | The Worker builds; request/response, SQL fixture and UI logic work in the tested local runtime. No real Sites sign-in, billing or D1 service is involved. |
 | Share hygiene | `npm run privacy` on the unconfigured distributable | The checker did not match known private markers in its allowed files. It cannot clear Git history, prove provenance, or certify that secrets are absent. |
 | Local build | `npm run build` | Produces `dist/server/index.js` and ordered SQL in `dist/drizzle/`. The local build never reads a private source manifest and removes any prior manifest from its output. `dev` and `test` also use the local build. |
@@ -13,6 +14,25 @@ Start from the new unconfigured source directory in [Setup](SETUP.md). Use a dis
 | Unconfigured hosted build | `npm run build:hosted` **before** writing any real manifest | The command **must fail**. The hosted build accepts only `project_id` and `d1: "DB"`; it rejects missing, placeholder or extra fields instead of silently dropping configuration. It does not modify platform settings or deploy. |
 
 On loopback, `GET /api/chat` reports `mode: "demo"`. A message to the local coordinator returns an explicitly simulated reply; the peer stays unpaired. The demo does not read your real chats, start agents, upload files, call connected apps or persist records between restarts. A second copy started elsewhere has its own temporary data.
+
+### Reproduce the GitHub Actions checks
+
+The [workflow](../.github/workflows/ci.yml) checks out the pull request head SHA or the pushed `main` SHA with read-only repository access. It runs on Node 24 with no package installation, deployment or application credentials. Use a fresh Git checkout at the revision being reviewed. The archive check reads committed files, so it cannot see unstaged changes.
+
+```sh
+git rev-parse HEAD
+export_dir="$(mktemp -d)"
+git archive HEAD | tar -x -C "$export_dir"
+node "$export_dir/scripts/check-share.mjs" --source
+npm run lint
+npm run build
+node --check dist/server/index.js
+test ! -e dist/.openai/hosting.json
+npm test
+npm run privacy
+```
+
+The Node suite covers owner access, report tickets, replay, project isolation and the packaging boundary. Use the [release checklist](PUBLIC_RELEASE.md) for a full history review. The hosted job does not run browser automation or verify a live deployment.
 
 ### Verify the public workspace
 
