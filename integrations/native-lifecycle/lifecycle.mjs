@@ -334,7 +334,7 @@ export function lifecycle(options) {
     check(r.slots.every(s => terminal(s.state)), 'CANCELLATION_PENDING');
   }
 
-  const operate = async (mode, e) => lock(async (r, save) => {
+  const operate = async (mode, e, prepare) => lock(async (r, save) => {
     const p = await authorize();
     if (!r) {
       check(mode === 'start', 'RUN_NOT_FOUND');
@@ -360,7 +360,12 @@ export function lifecycle(options) {
       return view(r);
     }
     if (mode === 'start') {
+      if (['closed','cancelled'].includes(r.phase)) return view(r);
+      // Arm the trusted replay source under the same scope lock as dispatch.
+      // A fresh run has a stable run_ref here, before its first server write.
+      const ensureReady = prepare && await prepare(view(r));
       await begin(r, save);
+      ensureReady?.();
       if (['dispatching', 'dispatch_unknown'].includes(r.phase)) await dispatch(r, save, p);
     }
     check(r.id && r.phase !== 'dispatching', 'NOT_READY');
@@ -375,8 +380,8 @@ export function lifecycle(options) {
   const start = () => operate('start');
   const observe = e => operate('event', structuredClone(e));
   const cancel = () => operate('stop');
-  async function run(stream, signal) {
-    let opened = false, iterator;
+  async function run(openFeed, signal) {
+    let opened = false, iterator, feed;
     let abort;
     const interrupted = new Promise(resolve => {
       abort = () => resolve({ aborted: true });
@@ -385,14 +390,38 @@ export function lifecycle(options) {
     });
     try {
       check(!signal?.aborted, 'ABORTED');
-      let result = await start(); opened = true;
+      check(typeof openFeed === 'function', 'FEED_UNAVAILABLE');
+      let result = await operate('start', null, async snapshot => {
+        feed = await timed(deadline => openFeed(structuredClone(snapshot), signal
+          ? AbortSignal.any([signal, deadline]) : deadline), timeout);
+        check(feed?.armed === true && feed.durable === true && feed.replayable === true &&
+          token(feed.cursor) && feed.signal instanceof AbortSignal &&
+          feed.run_ref === snapshot.run_ref && feed.project_id === snapshot.project_id &&
+          feed.session_id === snapshot.session_id && typeof feed.ack === 'function' &&
+          typeof feed.release === 'function' && typeof feed.events?.[Symbol.asyncIterator] === 'function',
+          'FEED_UNAVAILABLE');
+        iterator = feed.events[Symbol.asyncIterator]();
+        check(typeof iterator?.next === 'function', 'FEED_UNAVAILABLE');
+        const ensureReady = () => {
+          check(!signal?.aborted, 'ABORTED');
+          check(feed.armed === true && feed.durable === true && feed.replayable === true &&
+            feed.run_ref === snapshot.run_ref && feed.project_id === snapshot.project_id &&
+            feed.session_id === snapshot.session_id && !feed.signal.aborted, 'FEED_UNAVAILABLE');
+        };
+        ensureReady();
+        feed.signal.addEventListener('abort', abort, { once: true });
+        return ensureReady;
+      });
+      opened = true;
       if (['closed','cancelled'].includes(result.phase)) return result;
-      iterator = stream(result)[Symbol.asyncIterator]();
       for (;;) {
         const next = await Promise.race([iterator.next(), interrupted]);
         check(!next.aborted, 'ABORTED');
         check(!next.done, 'STREAM_ENDED');
-        result = await observe(next.value);
+        const event = structuredClone(next.value);
+        result = await observe(event);
+        const ack = { run_ref: result.run_ref, slot: event.slot, event_id: event.id };
+        check(await timed(deadline => feed.ack(ack, deadline), timeout) === true, 'ACK_PENDING');
         if (['closed','cancelled'].includes(result.phase)) return result;
       }
     } catch (e) {
@@ -402,7 +431,12 @@ export function lifecycle(options) {
       throw sanitized(e);
     } finally {
       signal?.removeEventListener('abort', abort);
+      if (feed?.signal instanceof AbortSignal) feed.signal.removeEventListener('abort', abort);
       try { Promise.resolve(iterator?.return?.()).catch(() => {}); } catch { /* best effort */ }
+      if (typeof feed?.release === 'function') {
+        try { await timed(deadline => feed.release(deadline), timeout); }
+        catch { /* the resident supervisor must expire abandoned subscriptions */ }
+      }
     }
   }
   return Object.freeze({ start, observe, cancel, run, status: () => operate('status') });

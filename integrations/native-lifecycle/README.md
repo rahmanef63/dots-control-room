@@ -29,8 +29,8 @@ The fixture submits a short prompt to real Codex with the hook enabled. Six inde
 2. Provide an external adapter module exporting `async connect(envelope)`. Return `{root,options,arm,ready,correlate}`. Match the canonical root and the exact session and turn. The hook strips prompt, transcript, tool arguments and final message. Resolve the approved work plan through a trusted task registry keyed by that scope. Never execute untrusted text or use an arbitrary path from a prompt.
 3. Arm a durable, deduplicating owner feed before dispatch. `arm()` must return true. `ready(snapshot)` confirms the subscribed consumer, which calls `observe` on authenticated observations and acknowledges the source cursor only after success. Both must be idempotent. `correlate` must return null for unbound hooks. It may map verified worker metadata to a scoped event. An uncorrelated subagent stop cannot prove completion. Keep a resident supervisor for cancellation, restarts and deadlines. Normal submit must return inside 15 seconds, Interrupt inside 3. Do not run a long swarm inside the hook. The small fixture deliberately waits synchronously to make the check reproducible.
 4. Supply options below. Run `node integrations/native-lifecycle/hook.mjs --config /absolute/path/to/owner-adapter.mjs` to print the exact POSIX registration. Review and merge it once into the coordinator's `$CODEX_HOME/hooks.json` or a single trusted project layer. Never overwrite existing definitions or double-register the same command. Review the exact hashes with `/hooks` after each change. Verify hook inventory, enable and disable controls and malformed input handling in an isolated profile before any separate live authorization.
-5. For a cooperative runtime owning task entry, call `lifecycle(options).run(openFeed, signal)` on every admitted task. `openFeed(snapshot)` returns a replayable async iterable armed before dispatch. A host managing lifecycle callbacks directly can use `start()`, `observe(event)`, `status()` and `cancel()`. On restart use the same scope and protected key. Never rerun an ambiguous external action to regenerate evidence.
-6. For rollback, disable only these hook definitions, stop new admissions and drain confirmed work via the supervisor. Keep sealed journals for outstanding reconciliations. Revoking reporting authority does not stop workers.
+5. For a cooperative runtime owning task entry, call `lifecycle(options).run(openFeed, signal)` on every admitted task. The driver awaits `openFeed(snapshot, signal)` under the scope lock before registration and dispatch. It requires a scope-bound receipt from an already armed, durable replay source. A bare iterator is rejected. A host managing lifecycle callbacks directly must arm its own durable receiver before using the lower-level `start()`, `observe(event)`, `status()` and `cancel()`. On restart use the same scope and protected key. Never rerun an ambiguous external action to regenerate evidence.
+6. For rollback, disable only these hook definitions, stop new admissions and drain confirmed work via the supervisor. Keep sealed journals for outstanding reconciliations. An independent resident supervisor must hold separately authorized provider cancellation rights, monitor revocation, stop the bound workers and retain terminal evidence. Once reporting authority is revoked the driver must stop writing, including cancellation reports. Its own cancel call may also be denied. Never reuse revoked credentials or infer a successful stop.
 
 ## Private adapter boundary
 
@@ -39,17 +39,23 @@ import { lifecycle } from './lifecycle.mjs';
 import { codexWorkers, appServerMcp } from './workers.mjs';
 
 // Inputs come from trusted private services. No user text is passed to these bindings.
-export async function runTask(scope, plan, vault, workerConnection, ownerBinding, policy, signal) {
+export async function runTask(scope, plan, vault, workerConnection, ownerBinding, policy, supervisor, signal) {
   const workers = codexWorkers({ ...workerConnection, cwd: policy.root, permit: policy.permit });
   try {
     const transport = appServerMcp(ownerBinding);
     const run = lifecycle({ ...scope, plan, dir: vault.dir, key: vault.key, host: workers.host, transport });
-    return await run.run(workers.events, signal);
+    // The supervisor must subscribe before returning a verified receipt.
+    return await run.run((snapshot, deadline) =>
+      supervisor.arm(snapshot, workers.events(), deadline), signal);
   } finally {
     workers.dispose();
   }
 }
 ```
+
+The trusted supervisor returns `{project_id, session_id, run_ref, armed:true, durable:true, replayable:true, cursor, signal, events, ack, release}`. Echo the three exact identifiers from the snapshot. The server run ID may still be null. Bind the receipt to a real durable subscription, with a nonempty opaque cursor, a live AbortSignal for subscription loss and an async iterable of verified events. Resolve only after capturing all events from the cursor is guaranteed. A disconnected or missing receipt blocks worker dispatch. Never declare the in-memory worker queue durable. The driver cannot independently attest a third-party store.
+
+Advance the cursor only from `ack({run_ref,slot,event_id}, deadline)` after the event has been committed. Return true for a confirmed checkpoint. Make acknowledgement idempotent, including recovery of a final acknowledgement after closure. `release(deadline)` detaches the consumer without deleting replay evidence. The supervisor must handle late opens, timeouts, cancellation and abandoned subscriptions independently. The open callback must not re-enter the same locked run.
 
 This short example assumes a supervisor owns the initialized connections, event durability, timeouts and cleanup. Persist dispatch receipts using the worker adapter's `remember` and `recover` callbacks where available. An in-memory stream alone cannot recover events lost when the provider dies. Ephemeral workers cannot be reattached after provider loss. A newly authenticated evidence source is then required. The driver leaves unconfirmed work unresolved.
 
@@ -61,7 +67,7 @@ This short example assumes a supervisor owns the initialized connections, event 
 | Host | Methods receive context, bounded input and AbortSignal. Permit returns authenticated owner, project, server, allowed, native, origin and capacity. Dispatch returns an accepted receipt with matching dispatch_id, run_ref, slot and real handle. Lookup uses the same ID after uncertainty. Verify returns verified, source and when relevant via and received reply reference. Cancel and optional cancelStatus return a terminal event only after confirmation. |
 | Transport | Bind one established owner-specific client to its actual project and server. Provide names from tool inventory, exact threadId, environmentId when applicable, rpc and a verified synchronous reply decoder to appServerMcp. The mcp function in native.mjs also accepts an authenticated callTool. Never put grants on agent threads, in client bundles, logs or hook output. |
 
-The stdioClient helper accepts a dedicated child process with private pipes and no external listeners. It rejects unsupported server requests. Worker calls use a read-only sandbox without network permission. Apply stronger provider controls as appropriate. Separate coordinator and worker audiences. The adapter admits only the threads it opened. Thread configuration is admission metadata. A confirmed provider model or effort may be supplied by an authenticated event only. Unknown fields stay Unknown. Host labels and identifiers must already be non-sensitive. The small input checks are defense in depth.
+The stdioClient helper accepts a dedicated child process with private pipes and no external listeners. It rejects unsupported server requests. Worker admission requires a read-only sandbox and an explicit boolean `networkAccess: false` in the thread response. Missing or ambiguous policy stops the turn before task text is sent. This field describes the sandbox, not transport connectivity or permission to call connected apps. Apply stronger provider controls as appropriate. Separate coordinator and worker audiences. The adapter admits only the threads it opened. Thread configuration is admission metadata. A confirmed provider model or effort may be supplied by an authenticated event only. Unknown fields stay Unknown. Host labels and identifiers must already be non-sensitive. The small input checks are defense in depth.
 
 ## Wire contract
 

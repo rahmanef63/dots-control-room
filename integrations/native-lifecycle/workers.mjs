@@ -59,13 +59,13 @@ export function codexWorkers({ rpc, subscribe, permit, cwd, remember, recover })
       return permit(ctx, plan, signal);
     },
     async dispatch(ctx, a, signal) {
-      check(scope && digest(ctx) === digest(scope) && workers.size < 6 && !byId.has(a.dispatch_id), 'SCOPE');
+      check(!stopped && scope && digest(ctx) === digest(scope) && workers.size < 6 && !byId.has(a.dispatch_id), 'SCOPE');
       const requested = a.requested;
       const opened = await rpc('thread/start', { cwd, ephemeral:true, sandbox:'read-only',
         approvalPolicy:'never', ...(requested.model !== 'Unknown' ? {model:requested.model} : {}) }, signal);
       const handle = opened.thread?.id;
-      check(handle && !workers.has(handle) && opened.cwd === cwd && opened.sandbox?.type === 'readOnly' &&
-        opened.sandbox.networkAccess !== true,
+      check(!stopped && handle && !workers.has(handle) && opened.cwd === cwd && opened.sandbox?.type === 'readOnly' &&
+        Object.hasOwn(opened.sandbox, 'networkAccess') && opened.sandbox.networkAccess === false,
         'WORKER_SCOPE');
       const w = { handle, a, early:[] };
       workers.set(handle,w);

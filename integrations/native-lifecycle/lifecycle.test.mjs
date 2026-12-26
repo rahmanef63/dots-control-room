@@ -20,6 +20,13 @@ function scenario(t, overrides) {
     count: op => f.calls.filter(x=>x.op === op).length };
 }
 const error = code => ({code});
+// Synthetic trust boundary for the generic replay consumer. No external subscription.
+const armed = (stream, overrides = {}) => async snapshot => ({
+  run_ref: snapshot.run_ref, project_id: snapshot.project_id, session_id: snapshot.session_id,
+  armed: true, durable: true, replayable: true, cursor: 'test-offset-0',
+  signal: new AbortController().signal, events: stream(snapshot), ack: async()=>true,
+  release: async()=>{}, ...overrides
+});
 const chat = (f,i,extra) => f.event(i,{kind:'exchange', via:'relayed', ...extra});
 async function finish(f) { for(let i=1;i<=6;i++) await f.run.observe(f.done(i)); }
 
@@ -108,7 +115,7 @@ test('dispatch acknowledgement lost triggers lookup only',async t=>{
 });
 test('permanently unknown sixth dispatch stops known handles without inventing a terminal',async t=>{
   const f=scenario(t); f.controls.drop=6;
-  await assert.rejects(f.run.run(async function*(){}),error('CLEANUP_PENDING'));
+  await assert.rejects(f.run.run(armed(async function*(){})),error('CLEANUP_PENDING'));
   assert.equal(f.cancelled.length,5);
   assert.equal(f.count('report'),5); assert.equal(f.count('close'),0);
   assert.equal((await f.run.status()).slots[5].state,'reserved');
@@ -312,24 +319,24 @@ test('cancellation waits for six terminal observations even when one confirmatio
 });
 test('exception stops known workers, no raw exception leaks',async t=>{
   const f=scenario(t);
-  await assert.rejects(f.run.run(async function*(){
+  await assert.rejects(f.run.run(armed(async function*(){
     yield f.event(1); throw Error('sensitive');
-  }),error('INTEGRATION_FAILURE'));
+  })),error('INTEGRATION_FAILURE'));
   assert.equal(f.cancelled.length,6); assert.equal(f.state.state,'cancelled');
 });
 test('abort interrupts an idle feed and never fabricates a result',async t=>{
   const f=scenario(t), controller=new AbortController();
-  await assert.rejects(f.run.run(async function*(){
+  await assert.rejects(f.run.run(armed(async function*(){
     yield f.event(1);
     controller.abort(); await new Promise(()=>{});
-  },controller.signal),error('ABORTED'));
+  }),controller.signal),error('ABORTED'));
   assert.equal(f.state.messages.length,0); assert.equal(f.state.state,'cancelled');
 });
 test('consumer completes only after the genuine final event',async t=>{
   const f=scenario(t);
-  const result=await f.run.run(async function*(){
+  const result=await f.run.run(armed(async function*(){
     for(let i=1;i<=6;i++)yield f.done(i);
-  });
+  }));
   assert.equal(result.phase,'closed'); assert.equal(f.cancelled.length,0);
 });
 test('root hook never forwards prompt, transcript path or assistant text',async t=>{
@@ -373,7 +380,7 @@ test('app-server MCP RPC is pinned to the exact environment, server and thread',
 test('worker adapter ignores mismatched thread and turn, drops raw output, never treats acceptance as running',async()=>{
   let notify;
   const x=codexWorkers({cwd:'/example',permit:async()=>true,subscribe:fn=>{notify=fn;return ()=>{};},
-    rpc:async method=>method==='thread/start'?{thread:{id:'child'},sandbox:{type:'readOnly'},cwd:'/example'}:
+    rpc:async method=>method==='thread/start'?{thread:{id:'child'},sandbox:{type:'readOnly',networkAccess:false},cwd:'/example'}:
       {turn:{id:'turn'}}});
   const ctx={project:'alpha',session:'S',turn:'T',provider:'local'};
   await x.host.permit(ctx,{});
@@ -430,7 +437,86 @@ test('a disconnected worker stream ends without fabricated data',async()=>{
 });
 test('offline feed ending early triggers cleanup only from acknowledged worker stops',async t=>{
   const f=scenario(t);
-  await assert.rejects(f.run.run(async function*(){ yield f.event(1); }),error('STREAM_ENDED'));
+  await assert.rejects(f.run.run(armed(async function*(){ yield f.event(1); })),error('STREAM_ENDED'));
   assert.equal(f.count('close'),1); assert.equal(f.state.state,'cancelled');
   assert.equal(f.state.messages.length,0);
+});
+
+test('generic consumer refuses an unarmed, volatile, stale or unacknowledged source before begin',async t=>{
+  const f=scenario(t);
+  const empty=async function*(){};
+  for(const invalid of [undefined,empty,async()=>null,
+    async s=>{ s.project_id='wrong'; return armed(empty)(s); }, ...[
+    {armed:false},{durable:false},{replayable:false},{cursor:''},{signal:null},
+    {run_ref:randomUUID()},{project_id:'wrong'},{session_id:'wrong'},
+    {ack:null},{events:[]},{release:null},{signal:AbortSignal.abort()}
+  ].map(x=>armed(empty,x))]){
+    await assert.rejects(f.run.run(invalid),error('FEED_UNAVAILABLE'));
+  }
+  assert.equal(f.calls.length,0);
+  assert.equal(f.dispatched.length,0);
+});
+test('generic feed is confirmed before begin, captures immediate dispatch and acks only durable reports',async t=>{
+  const f=scenario(t), buffer=[], order=[], acknowledgements=[];
+  const dispatch=f.host.dispatch;
+  const openFeed=async snapshot=>{
+    assert.equal(snapshot.run_id,null);
+    assert.equal(f.calls.length,0);
+    await wait(5);
+    order.push('armed');
+    return armed(async function*(){ yield* buffer; },{
+      async ack(a){
+        assert.equal(a.run_ref,snapshot.run_ref);
+        assert.equal(f.state.events.find(row=>row.slot===a.slot)?.state,'done');
+        acknowledgements.push(a.event_id); return true;
+      },
+      async release(){order.push('release');}
+    })(snapshot);
+  };
+  f.controls.before=op=>{if(op==='begin')order.push('begin');};
+  f.host.dispatch=async(ctx,a,signal)=>{
+    order.push('dispatch');
+    buffer.push(f.done(a.slot));
+    return dispatch(ctx,a,signal);
+  };
+  const result=await f.run.run(openFeed);
+  assert.equal(result.phase,'closed');
+  assert.deepEqual(order,['armed','begin',...Array(6).fill('dispatch'),'release']);
+  assert.deepEqual(acknowledgements,buffer.map(e=>e.id));
+  assert.equal((await f.resume().run(()=>{throw Error('must stay closed');})).phase,'closed');
+});
+test('feed loss during begin blocks dispatch, resume retains the original run identity',async t=>{
+  const f=scenario(t), c=new AbortController();
+  f.controls.after=op=>{if(op==='begin') c.abort();};
+  await assert.rejects(f.run.run(armed(async function*(){},{signal:c.signal})),error('FEED_UNAVAILABLE'));
+  assert.equal(f.dispatched.length,0);
+  const ref=(await f.run.status()).run_ref;
+  const result=await f.resume().run(armed(async function*(){
+    for(let i=1;i<=6;i++)yield f.done(i);
+  }));
+  assert.equal(result.run_ref,ref); assert.equal(f.count('begin'),1);
+});
+test('unverified event never advances a replay cursor',async t=>{
+  const f=scenario(t); let acks=0;
+  const feed=armed(async function*(){yield {...f.event(1),label:'changed'};},
+    {async ack(){acks++;return true;}});
+  await assert.rejects(f.run.run(feed),error('UNVERIFIED'));
+  assert.equal(acks,0); assert.equal(f.cancelled.length,6);
+});
+test('network denial must be explicit before a worker turn can start',async()=>{
+  for(const extra of [{},{networkAccess:undefined},{networkAccess:true},{networkAccess:null},
+    {networkAccess:'false'},{networkAccess:0}]){
+    const methods=[];
+    const x=codexWorkers({cwd:'/example',permit:async()=>true,subscribe:()=>()=>{},
+      rpc:async method=>{
+        methods.push(method);
+        return {thread:{id:'child'},cwd:'/example',sandbox:{type:'readOnly',...extra}};
+      }});
+    const ctx={project:'A',session:'B',turn:'C',provider:'local'};
+    await x.host.permit(ctx,{});
+    await assert.rejects(x.host.dispatch(ctx,{requested:{model:'Unknown',effort:'Unknown'},
+      task:'Check',slot:1,run_ref:randomUUID(),assignment_revision:1,dispatch_id:randomUUID()}),
+      error('WORKER_SCOPE'));
+    assert.deepEqual(methods,['thread/start']); x.dispose();
+  }
 });
