@@ -414,7 +414,131 @@ async function checkComposer(width,height){
   output.push({width,height,mode:'composer / '+(tap?'tap':'Enter'),checks:checks.length,coverage:checks});
  }finally{gate.resolve();await ctx.close();await f.close()}
 }
+async function checkProjects(width,height,theme){
+ const origin='http://127.0.0.1:4173',f=await createDemoFixture(worker,{origin,projects:true});
+ const mobile=width<1100,ctx=await browser.newContext({offline:true,serviceWorkers:'block',viewport:{width,height},
+   isMobile:width<720,hasTouch:width<720,reducedMotion:'reduce',locale:'en-US'});
+ const errors=[],checks=[];
+ let fault='';
+ const check=(v,msg)=>{assert.ok(v,msg);checks.push(msg)};
+ try{
+   await ctx.route('**/*',async route=>{
+     try{
+       const r=route.request(),url=new URL(r.url());
+       if(url.origin!==origin){errors.push('foreign');return route.abort()}
+       if(url.pathname==='/api/live')return route.fulfill({status:204});
+       const chat=url.pathname==='/api/chat';
+       if(chat&&fault==='denied')return route.fulfill({status:403,json:{error:'owner_only'}});
+       const response=await f.request(url.href,{method:r.method(),headers:await r.allHeaders(),body:r.postDataBuffer()||undefined});
+       if(chat&&fault==='mismatch'){
+         const data=await response.json();
+         data.sessions.find(s=>s.id===f.sessionIds.keyboard).observation.session_id=f.sessionIds.notes;
+         data.catalog.reports[0].run_id=crypto.randomUUID();
+         return route.fulfill({status:200,json:data});
+       }
+       await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:Buffer.from(await response.arrayBuffer())});
+     }catch{errors.push('route');await route.abort().catch(()=>{})}
+   });
+   const page=await ctx.newPage();page.setDefaultTimeout(10000);page.on('pageerror',()=>errors.push('browser'));
+   await page.addInitScript(()=>Object.defineProperty(navigator,'onLine',{value:true}));
+   const el=id=>page.locator('#'+id),click=sel=>page.locator(sel).click();
+   const rail=async()=>{if(!await el('sessionList').isVisible())await el('showSessions').click()};
+   const inspect=async()=>{if(!await el('chatInspector').isVisible())await el('showInspector').click()};
+   const close=async()=>{if(mobile)await page.keyboard.press('Escape')};
+   const field=async name=>page.locator('#wsInspection dt').filter({hasText:new RegExp('^'+name+'$')}).locator('..').locator('dd').innerText();
+   const sid=f.sessionIds.keyboard,notes=f.sessionIds.notes;
+   const select=async id=>{await rail();await click('[data-session="'+id+'"]')};
+   const listedModel=id=>page.locator('#sessionList [data-session="'+id+'"] .ws-session-model').textContent();
+   const ready=()=>page.waitForSelector('[data-session="'+sid+'"]',{state:'attached'});
+   const fit=async()=>check(await page.evaluate(()=>
+     document.documentElement.scrollWidth<=innerWidth+1&&['sessionList','inspectBody'].every(id=>{
+       const el=document.getElementById(id);return el.scrollWidth<=el.clientWidth+1;
+     })),'no horizontal overflow');
+   await page.goto(origin,{waitUntil:'domcontentloaded'});await ready();
+   await inspect();await el('inspectPreferences').click();await el('theme').selectOption(theme);await el('inspectSummary').click();
+   await el('linkedRoster').waitFor();
+   check(await field('Model')==='o3-mini'&&await field('Effort')==='medium'&&await field('Source')==='Synthetic fixture','session model and effort use a distinct synthetic source');
+   await click('#linkedRoster [data-slot="1"] > .ws-branch > summary');
+   await readable(page,'#linkedRoster [data-slot="1"] .ws-observation','Model: o3');
+   await click('#linkedRoster [data-slot="2"] > .ws-branch > summary');
+   await readable(page,'#linkedRoster [data-slot="2"] .ws-observation','Model: Unknown');
+   check(true,'agent model follows exact report, missing stays unknown');
+   await fit();await close();await rail();
+   await el('tab-agents').click();
+   const line='#agentScopeData [data-slot="1"] .ws-observation';
+   await readable(page,line,'Model: o3');
+   await click('#agentScopeData .ws-scope-switch button:last-child');
+   await readable(page,line,'Effort: high');await fit();
+   await rail();await el('tab-logs').click();
+   await readable(page,'#historyScopeData [data-slot="1"] .ws-observation','Model: o3');
+   check(await page.locator('#historyScopeData .ws-observation').filter({hasText:'Model: Unknown'}).count()===4,
+     'Table, Kanban and history retain only the exact observed report');
+   await rail();await el('tab-chat').click();await rail();
+   const folders=page.locator('#sessionList > li[data-folder]');
+   check(await folders.count()===5,'three project folders, Unassigned and Archive');
+   check(await listedModel(sid)==='Model · o3-mini'&&await listedModel(notes)==='Model · Unknown',
+     'rail uses only the current observation for each individual chat');
+   check(await el('sessionList').locator('button:visible').evaluateAll(items=>items.every(b=>{
+     const rect=b.getBoundingClientRect();return rect.width>=44&&rect.height>=44;
+   })),'visible project controls have 44-pixel targets');
+   for(let i=0;i<3;i++)assert.equal(await folders.nth(i).locator('[data-session]').count(),2);
+   const group=folders.first(),folder=await group.getAttribute('data-folder'),toggle=group.locator('[aria-expanded]');
+   await toggle.focus();await page.keyboard.press('Enter');
+   check(await toggle.getAttribute('aria-expanded')==='false','keyboard collapses folder');
+   await page.keyboard.press('Enter');await fit();
+   const projectEdit='[data-edit="'+folder+'"]';
+   await click(projectEdit);await page.keyboard.press('Escape');
+   await el('organizeTitle').waitFor({state:'detached'});
+   check(await page.locator(projectEdit).evaluate(el=>el===document.activeElement),'Escape returns to the project menu');
+   await click(projectEdit);await el('organizeTitle').fill('Interaction checks');await el('organizeSave').click();
+   await readable(page,'#sessionList','Interaction checks');
+   await click('[data-edit="'+sid+'"]');await el('organizeTitle').fill('Review saved by ID');await el('organizeSave').click();
+   await readable(page,'#sessionList','Review saved by ID');
+   await select(notes);await readable(page,'#cmdFeed','What should the handoff include?');
+   await inspect();check(await field('Model')==='Unknown'&&await field('Effort')==='Unknown'&&
+     await el('linkedRoster').count()===0,'unlinked chat borrows neither model nor run');
+   await close();await rail();
+   await el('findChats').click();await el('sessionSearch').fill('Help center');
+   check(await page.locator('#sessionList [data-session]').count()===2,'project search scopes both chats');
+   await page.locator('#sessionList [data-session]').first().click();await inspect();
+   check(await field('Model')==='GPT-4o'&&await field('Effort')==='Unknown','reported model does not imply an effort');
+   await close();await rail();await el('sessionSearch').fill('Release checklist');
+   await page.locator('#sessionList [data-session]').first().click();await inspect();
+   check(await field('Model')==='Unknown'&&await field('Effort')==='low','reported effort does not imply a model');
+   await close();await rail();await el('sessionSearch').fill('');await el('findChats').click();await select(sid);
+   await page.reload({waitUntil:'domcontentloaded'});await ready();
+   await readable(page,'#workspaceTitle','Review saved by ID');
+   await inspect();check(await field('Project')==='Interaction checks'&&await field('Model')==='o3-mini','renames retain selected chat and observation through reload');
+   await close();await rail();
+   await click('[data-edit="'+sid+'"]');await el('organizeArchive').check();await el('organizeSave').click();
+   await page.waitForSelector('[data-folder=archive] [data-session="'+sid+'"]');
+   check(await page.locator('[data-session="'+sid+'"]').count()===1,'archive has a single copy');
+   await click('[data-edit="'+sid+'"]');await el('organizeArchive').uncheck();
+   await el('organizeProject').selectOption('');await el('organizeSave').click();
+   await page.waitForSelector('[data-folder=unassigned] [data-session="'+sid+'"]');
+   await close();await fit();
+   fault='mismatch';await page.reload({waitUntil:'domcontentloaded'});await ready();await inspect();
+   await el('linkedRoster').waitFor();await click('#linkedRoster [data-slot="1"] > .ws-branch > summary');
+   await readable(page,'#linkedRoster [data-slot="1"] .ws-observation','Model: Unknown');
+   check(await field('Model')==='Unknown'&&await field('Effort')==='Unknown','wrong-session and wrong-run metadata rejected');
+   check(await listedModel(sid)==='Model · Unknown','wrong-session proof is not displayed in the rail');
+   await close();fault='';await el('refreshChat').click();await inspect();
+   await readable(page,'#wsInspection','o3-mini');await close();
+   await el('cmdInput').fill('Use GPT-4o with high effort');await el('cmdSend').click();
+   await readable(page,'#cmdFeed','No agent was contacted.');
+   await inspect();check(await field('Model')==='Unknown'&&await field('Effort')==='Unknown'&&await field('Source')==='Local demo','new local reply does not inherit model or parse a prompt');
+   check(await listedModel(sid)==='Model · Unknown','newest message replaces old rail evidence');
+   await close();fault='denied';await el('refreshChat').click();
+   await page.waitForSelector('[data-session]',{state:'detached'});
+   check(await page.locator('[data-folder],.ws-observation,.ws-turn').count()===0&&
+     !await page.evaluate(()=>document.body.innerText.includes('Interaction checks')),'owner denial purges projects and evidence');
+   check(!errors.length,'no page error or external request');
+   output.push({width,height,mode:'projects / '+theme,checks:checks.length,coverage:checks});
+ }finally{await ctx.close();await f.close()}
+}
 try{
+ if(audit||process.argv.includes('--projects'))for(const [w,h,theme] of [[1440,900,'dark'],[390,844,'light'],[320,700,'dark'],[768,920,'light']])await checkProjects(w,h,theme);
+ if(!process.argv.includes('--projects')){
  if(audit)for(const [width,height] of [[1440,900],[390,844],[320,480]])await checkComposer(width,height);
  if(audit)for(const [width,height,theme] of [[320,700,'light'],[390,844,'dark'],[768,920,'light'],[1440,900,'dark']])await checkRunScope(width,height,theme);
  await caseRun(1440,900,'demo',true);
@@ -422,5 +546,6 @@ try{
  if(audit)await caseRun(320,700,'demo',false);
  await caseRun(390,844,'no-runner',false);
  await caseRun(1440,900,'backend-offline',false);
+ }
  console.log(JSON.stringify({browser:browser.version(),network:'isolated; real Worker + in-memory SQLite',artifact_sha256:artifactSha,cases:output},null,2));
 }finally{await browser.close();}

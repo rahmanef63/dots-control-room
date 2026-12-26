@@ -20,6 +20,20 @@ Try **Enter** or the send arrow. While the local reply is pending, type a follow
 
 Use **Ctrl+C** to stop and discard the in-memory database. Restart for a fresh replay. For the smaller, untimed Keyboard review and Handoff notes examples, run `npm run dev` instead. **Keep both previews on loopback.** They supply a synthetic owner.
 
+### Try Projects and model evidence locally
+
+```sh
+npm run demo:projects
+```
+
+Open the printed loopback address. Expand **Interface review**, **Help center** or **Release planning** to see two example chats per project. **Unassigned** holds new chats. **Archive** stays separate from the project folders and from historical agent checkpoints.
+
+1. Look for **Model** under each chat title. Select **Keyboard review** and check its source and **Effort** in Summary. Expand each assignment to compare its own report. **Handoff notes** has no linked run or model evidence.
+2. Use the **···** menu beside a project to rename it. Beside a chat, rename it, move it or toggle **Archive**. Reload to check the same selection and history. To restore a chat, open Archive and clear that checkbox.
+3. Send an invented message in Keyboard review. The fixed local reply has no model observation, so the latest model and effort become **Unknown**. A model name typed into a message cannot populate either field.
+
+All names, metadata and observations in this example are synthetic. No model runs. Each chat has a stable ID independent of its title. The catalog and edits exist only in the current preview process. Stop it to reset the demo. Hosted builds do not receive the catalog or an organization writer. The [local checks](docs/REPRODUCIBILITY.md) cover isolation, conflicts and access denial.
+
 <details>
 <summary>Play the 12-second synthetic walkthrough (GIF)</summary>
 
@@ -66,14 +80,22 @@ Open **Agents** after sending the example. A linked chat starts on **Selected ch
 | Capability | Local demo | Owner-only hosted template |
 | --- | --- | --- |
 | Chat and history | Temporary SQLite data and fixed simulated replies | Create and list sessions in fresh D1. Sending is disabled. |
+| Project folders, Archive and model evidence | Optional `demo:projects` example with per-chat and per-report metadata | No seeded catalog or project edits |
 | Assignments and reports | Examples go through the bundled reporting API | Authorized checkpoints and ticket-scoped reports for up to six slots |
 | Tree, Inspector, Table and Kanban | Follow one run or browse coordinator checkpoints | Workspace reads direct reports. Chat requires an explicit run link, which the generic chat API does not create. |
 | Event start, receipts, warm follow-up | No native runtime or performance test | Optional [external MCP Events contract](docs/TRIGGERS.md#optional-v36-event-contract) only. No server, subscription or scheduler is installed. |
 | Peers and files | `@coordinator` stays local. `@peer` is disabled. | No peer pairing, OpenBot delivery or file upload |
 
+The [coordinator ordering contract](docs/COORDINATOR.md) includes a local test for confirmed launches, results, closure and reconnect. It requires no native runner.
+
 The animated dots in Chat mean **waiting for a reply**. They do not show token streaming. Each companion represents one assigned slot with a recent running report.
 
 **Using OpenBot?** [Copy the read-only OpenBot setup prompt](docs/TRIGGERS.md#openbot-quickstart) to check your own installation. A slot report alone cannot establish a bidirectional chat connection.
+
+## Unreleased demo changes
+
+- `npm run demo:projects` groups example chats by stable IDs. Rename a project, move a chat, or restore it from Archive. Each model label follows its own message or report.
+- A local coordinator test checks message order and reconnect behavior. The hosted API and database schema stay unchanged.
 
 ## Changes in 0.4.0
 

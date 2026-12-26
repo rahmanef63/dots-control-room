@@ -91,3 +91,19 @@ node scripts/capture-v44.mjs ../dots-captures
 Set `CHROME_PATH` to a local Chromium executable if needed. The capture script starts a fresh loopback server, blocks requests to other origins, performs the real form submission and clicks, takes seven PNGs and encodes a time-compressed 12-second GIF at 12 fps. It never installs dependencies or updates approved media automatically. Captures vary with local timestamps, fonts and animation phases. Review every image and every distinct animation frame, including any SVG references and metadata. New editions need new filenames and SHA-256 pins. Follow [the release checklist](PUBLIC_RELEASE.md).
 
 The deep browser test separately injects stale, mismatched, offline and denied cases into isolated fixtures. It checks expiry and recovery, rejects conflicting evidence and compares individual slots across the avatar, Inspector, Table, Kanban and history after leaving Checkpoints. It checks visible SVG geometry and Inspector counts at 320, 390, 768 and 1440 CSS pixels with reduced motion, using English/dark and Indonesian/light cases. No staging account, private gateway or real phone is involved.
+
+## Run the optional project catalog locally
+
+Run `npm run demo:projects` on loopback to start a separate in-memory example. The entry point passes `--projects` to the existing preview server. The fixture links three projects to six chat UUIDs and keeps two additional records in Unassigned and Archive. No schema migration or hosted account is involved.
+
+```sh
+npm run build
+node --test tests/demo-fixture.test.mjs
+node scripts/check-demo-browser.mjs --projects
+```
+
+The browser check uses the same optional Playwright and sandboxed Chromium setup as the full `--deep` check. It exercises the built Worker against the project fixture in offline contexts at 320, 390, 768 and 1440 CSS pixels. It covers selection after rename and reload, keyboard disclosure, moving a chat to and from Archive, rejected cross-scope metadata and owner denial.
+
+The catalog is a process-local overlay keyed by UUID. It never writes to the original transcripts or run links. Its bounded edit ledger remembers 512 changes per process. Refresh before retrying a conflicting edit. Restarting discards the ledger, aliases, assignments to projects and any new local chats. Archive is a reversible display category, not an access-control rule.
+
+Session evidence belongs to the latest recorded coordinator message in that exact chat. Assignment evidence belongs to one run, slot, sequence and timestamp. The synthetic fixture provides those separate examples outside the Worker. An unrecognized model, missing effort or mismatched observation stays **Unknown** independently. Local text replies, assignment names and report summaries cannot create observations. The demo does not test provider execution or collect runtime telemetry.

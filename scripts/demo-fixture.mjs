@@ -1,5 +1,6 @@
 // Offline example only. NEVER import this module from the Worker or hosted build.
 // Each instance owns a new in-memory SQLite fixture. No external fetches or credentials.
+import {installProjects} from './project-fixture.mjs';
 import {installSwarm} from './swarm-fixture.mjs';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -40,7 +41,7 @@ const turns = [
 
 // The display labels and the backend mode must both make clear that these are examples.
 // Stable selection is useful for a screenshot; run IDs and write tickets are never shared.
-export async function createDemoFixture(worker, {origin='http://127.0.0.1:4173',now=Date.now(),swarm=false,pause}={}) {
+export async function createDemoFixture(worker, {origin='http://127.0.0.1:4173',now=Date.now(),swarm=false,projects=false,pause}={}) {
   const base=new URL(origin);
   assert.equal(base.protocol,'http:');
   assert.equal(base.hostname,'127.0.0.1');
@@ -86,6 +87,7 @@ export async function createDemoFixture(worker, {origin='http://127.0.0.1:4173',
           .bind(msg,id,role,text,ts,'fixture','coordinator').run();
       }
     }
+    if(projects)env.LOCAL_PROJECTS=await installProjects({DB,at,runId:run.id,sessionIds});
     const replay=swarm?await installSwarm({DB,req,post,origin,at,pause}):null;
     return {env,request:replay?.request||req,runId:run.id,sessionIds,
       close:async()=>{if(replay)await replay.stop();DB.close();}};

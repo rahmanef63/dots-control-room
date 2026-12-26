@@ -13,6 +13,7 @@
     "build:hosted": "node scripts/build.mjs --hosted",
     "test": "node scripts/build.mjs && node --test tests/*.test.mjs",
     "dev": "node scripts/build.mjs && node scripts/preview.mjs",
+    "demo:projects": "node scripts/build.mjs && node scripts/preview.mjs --projects",
     "demo:swarm": "node scripts/build.mjs && node scripts/preview.mjs --swarm",
     "privacy": "node scripts/check-share.mjs"
   }
