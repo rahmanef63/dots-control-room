@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {globSync,readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 
-const modules=globSync(['scripts/*.mjs','tests/*.mjs','worker/*.mjs']);
+const modules=globSync(['scripts/*.mjs','tests/*.mjs','worker/*.mjs','integrations/native-lifecycle/*.mjs']);
 for(const file of modules)execFileSync(process.execPath,['--check',file],{stdio:'inherit'});
 
 const html=readFileSync('ui/dashboard.html','utf8');

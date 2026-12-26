@@ -11,6 +11,8 @@ const roots=new Set(['.gitignore','README.md','LICENSE','package.json']);
 // Explicit source inventory: even innocently named scripts can contain private
 // fixtures. Review every new path. Historical public paths must stay covered.
 const reviewed={
+ integrations:[],
+ 'integrations/native-lifecycle':['README.md','fixture.mjs','hook.mjs','lifecycle.mjs','lifecycle.test.mjs','native.mjs','proof-relay.mjs','proof.mjs','store.mjs','workers.mjs'],
  '.github/workflows':['ci.yml'],
  '.openai':['hosting.example.json'],
  docs:['API.md','COORDINATOR.md','DATA.md','DESIGN.md','SECURITY.md','SETUP.md','PUBLIC_RELEASE.md','REPRODUCIBILITY.md','TRIGGERS.md','examples.md','openapi.yaml'],
